@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Me, Myself &amp; Mine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <div id="frame">
+    <canvas id="view" role="img" aria-label="The mine, seen from the side"></canvas>
+    <section id="title">
+      <button id="play" type="button">Play</button>
+      <div class="modes">
+        <button id="endless" type="button">Endless<small></small></button>
+        <button id="chase" type="button">Chase<small></small></button>
+      </div>
+      <div class="row">
+        <button id="anew" type="button" hidden>New game</button>
+        <button id="dress" class="help" type="button" aria-label="Choose your miner"></button>
+        <button class="help" type="button" aria-label="How to play">?</button>
+        <button id="gear" class="help" type="button" aria-label="Settings"></button>
+      </div>
+    </section>
+    <button id="pause" class="help" type="button" aria-label="Pause" hidden></button>
+    <section id="paused" role="dialog" aria-modal="true" aria-labelledby="pTitle" tabindex="-1" hidden>
+      <h1 id="pTitle">Paused</h1>
+      <p id="pWhere"></p>
+      <button id="pGo" type="button">Keep playing</button>
+      <div class="mixer"></div>
+      <div class="modes"><button id="pHow" type="button">How to play</button><button id="pSet" type="button">Settings</button><button id="pAgain" type="button">Start over</button></div>
+      <button id="pQuit" type="button">Save and quit</button>
+      <p id="pNote" aria-live="polite"></p>
+    </section>
+    <section id="ask" role="dialog" aria-modal="true" aria-labelledby="aTitle" tabindex="-1" hidden>
+      <div id="aLock"></div>
+      <h1 id="aTitle"></h1>
+      <p id="aWhy"></p>
+      <p id="aBut"></p>
+      <button id="aYes" type="button"></button>
+      <button id="aNo" type="button"></button>
+      <button id="aBack" type="button">Back</button>
+    </section>
+    <section id="over" hidden>
+      <h1 id="fate"></h1>
+      <div id="points"></div>
+      <p id="record"></p>
+      <p id="tale"></p>
+      <button id="homeward" class="news" type="button" hidden>Chase is open!<small>Somebody wants their ore back</small></button>
+      <button id="retry" type="button">Go again</button>
+      <button id="menu" type="button">Menu</button>
+    </section>
+    <section id="panel" hidden>
+      <h1 id="res"></h1>
+      <p id="sub"></p>
+      <ul id="have"></ul>
+      <div class="cols">
+        <canvas id="map" role="img" aria-label="Map of the mine with the run to beat"></canvas>
+        <div id="shop"></div>
+      </div>
+      <button id="next" type="button"></button>
+      <div class="row"><button class="home" type="button">Menu</button><button class="help" type="button" aria-label="How to play">?</button><button class="snd" type="button">Sound on</button></div>
+    </section>
+    <section id="end" hidden>
+      <h1>You got out!</h1>
+      <p>It took you</p>
+      <div id="loops"></div>
+      <p>loops of 10 seconds</p>
+      <p id="fewest"></p>
+      <div id="rank"></div>
+      <p id="facts"></p>
+      <button id="onward" class="news" type="button" hidden>Endless is open!<small>Jump through the portal</small></button>
+      <button id="again" type="button">Play again</button>
+    </section>
+    <section id="settings" role="dialog" aria-modal="true" aria-labelledby="sTitle" tabindex="-1" hidden>
+      <header><h1 id="sTitle">Settings</h1><button id="sClose" type="button" aria-label="Close"></button></header>
+      <div id="sBody">
+        <div class="set"><span>Sound and music</span><button class="snd chip" type="button">Sound on</button></div>
+        <div class="mixer"></div>
+        <div class="set"><span>Pixels</span></div>
+        <div class="seg" id="pixels" role="group" aria-label="How big the pixels are"></div>
+        <div id="tabs" role="tablist" aria-label="Game mode"></div>
+        <h2>In the mine<small id="mineNote"></small></h2>
+        <div id="knobs"></div>
+        <h2>Surprises</h2>
+        <p id="supNote"></p>
+        <button id="tour" type="button"></button>
+        <div id="picks"></div>
+        <button id="defaults" type="button"></button>
+        <button id="copyPicks" type="button">Copy my choices</button>
+        <button id="forget" type="button">Erase my progress</button>
+        <textarea id="picksText" rows="6" readonly hidden aria-label="Your choices"></textarea>
+      </div>
+    </section>
+    <section id="closet" role="dialog" aria-modal="true" aria-labelledby="cTitle" tabindex="-1" hidden>
+      <header><h1 id="cTitle">Pick your miner</h1><button id="cClose" type="button" aria-label="Close"></button></header>
+      <canvas id="stage2" width="864" height="384" role="img" aria-label="Your miner at work"></canvas>
+      <div id="who" aria-live="polite"><b id="cName"></b><span id="cLine"></span></div>
+      <div id="rail"></div>
+      <button id="cDone" type="button">Done</button>
+    </section>
+    <section id="verdict" hidden>
+      <p id="vCount"></p>
+      <img id="vPic" alt="">
+      <h1 id="vName"></h1>
+      <p id="vLine"></p>
+      <p id="vScore"></p>
+      <div class="modes"><button id="vDrop" type="button">Drop it</button><button id="vKeep" type="button">Keep it</button></div>
+      <button id="vAgain" type="button">Play it again</button>
+      <button id="vStop" type="button">Back to settings</button>
+    </section>
+    <section id="manual" role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1" hidden>
+      <header><h1 id="mTitle"></h1><button id="mReel" type="button" hidden>Watch intro</button><button id="mClose" type="button" aria-label="Close"></button></header>
+      <div id="leaf"></div>
+      <nav><button id="mPrev" type="button" aria-label="Previous page"></button><div id="dots" role="img"></div><button id="mNext" type="button" aria-label="Next page"></button></nav>
+    </section>
+  </div>
+</main>
+<script src="core.js"></script>
+<script src="surprises.js"></script>
+<script src="clay.js"></script>
+<script src="skins.js"></script>
+<script src="things.js"></script>
+<script src="art.js"></script>
+<script src="spectacle.js"></script>
+<script src="song.js"></script>
+<script src="sound.js"></script>
+<script src="manual.js"></script>
+<script src="closet.js"></script>
+<script src="story.js"></script>
+<script src="pause.js"></script>
+<script src="chapters.js"></script>
+<script src="ui.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>
