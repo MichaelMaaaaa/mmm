@@ -37,7 +37,9 @@ function toStep(k){
 const nextStep=()=>lesson.k+1<DAY1.length?toStep(lesson.k+1):endLesson();
 function lessonTick(){                         // once per step of the game, after the rules have moved on
   const id=DAY1[lesson.k].id, p=G.you; lesson.t++; if(!['round','back'].includes(id)&&G.st==='run')G.t=0; if(id==='jump')G.dmg[(TOP-1)*COLS+5]=0;
-  if(['walk','jump','chop','hands','make'].includes(id)&&G.st==='run'&&p.y>TOP+4){p.y=TOP-HH;p.vy=0;touchAll()}            // nobody gets lost down there
+  if(['walk','jump','chop','hands','make'].includes(id)&&G.st==='run'&&p.y>TOP+4){            // nobody gets lost down there: back to the top, and the hole closes, or you'd fall right in again
+    for(let i=TOP*COLS;i<G.grid.length;i++){G.grid[i]=G.base[i];G.dmg[i]=0} p.y=TOP-HH;p.vy=0;p.ground=true;p.tgt=-1;touchAll();puff(p.x*U,TOP*U,8);wave(p.x*U,(TOP-HH)*U,'#6fe6ff',22,22)
+  }
   if(lesson.ok){if(++lesson.ok>34)nextStep();return}
   const at=DAY1[lesson.k].flag; if(at&&lesson.t>20&&DAY1[lesson.k].there(p.x)||id==='chop'&&G.got.w>=6){lesson.ok=1;const[x,y]=at?[at*U,(TOP-1)*U]:[p.x*U,(TOP-2)*U];stars(x,y,22,'#ffe07a',2.2);wave(x,y,'#ffe07a',26,24);hook('bravo')}
   if(id==='round'&&(G.st==='freeze'||G.st==='rewind'))toStep(lesson.k+1); if(id==='back'&&G.st==='taught'){nextStep();puff(p.x*U,TOP*U,6)}
