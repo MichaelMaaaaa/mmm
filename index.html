@@ -76,6 +76,7 @@
     <section id="settings" role="dialog" aria-modal="true" aria-labelledby="sTitle" tabindex="-1" hidden>
       <header><h1 id="sTitle">Settings</h1><button id="sClose" type="button" aria-label="Close"></button></header>
       <div id="sBody">
+        <div class="set" id="speaks"><span>Language</span><div class="seg" id="tongue" role="group" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="zh" lang="zh-CN">中文</button></div></div>
         <div class="set"><span>Sound and music</span><button class="snd chip" type="button">Sound on</button></div>
         <div class="mixer"></div>
         <div class="set"><span>Pixels</span></div>
@@ -117,6 +118,8 @@
     </section>
   </div>
 </main>
+<script src="chinese.js"></script>
+<script src="words.js"></script>
 <script src="core.js"></script>
 <script src="surprises.js"></script>
 <script src="clay.js"></script>

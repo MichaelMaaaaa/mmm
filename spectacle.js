@@ -95,7 +95,7 @@ function seeTrick(name,a,b,c,d){
   else if(name==='plow'){const[x,y]=mid(a);crumbs(a,G.grid[a]==='.'?'s':G.grid[a],4,1.2);puff(x,y,2);view.shake=Math.max(view.shake,1.6)}
   else if(name==='squeak'){for(let n=-1;n<2;n++)bit(a*U+n*5,b*U-6,n*.25,-.5,16,'#fff6c9',1,'puff');if(Math.random()<.35)pop([a*U,b*U-22],any(['squeak','eek','squeak!']),'#fff6c9',34,26)}
   else if(name==='take'&&G.twist==='party'){const[x,y]=mid(a[0]);for(let n=0;n<16;n++)bit(x+rnd1(5),y+rnd1(5),rnd1(2.2),-1-Math.random()*2.2,60+Math.random()*30|0,any(HUES),Math.random()<.5?2:1)}
-  else if(name==='boom'&&G.twist==='hiccup'){pops=pops.filter(q=>!/^Boom/.test(q.s));pop([a*U,b*U-22],any(['Hic!','Hic!','Excuse me!'])+(d>1?` +${d}`:''),'#ffb0a6',58,60)}
+  else if(name==='boom'&&G.twist==='hiccup'){pops=pops.filter(q=>!/^(Boom|轰)/.test(q.s));pop([a*U,b*U-22],any(['Hic!','Hic!','Excuse me!'])+(d>1?` +${d}`:''),'#ffb0a6',58,60)}
 }
 function trickTick(){                          // hidden ore shows itself when you come close
   if(G.twist==='camo'&&G.st==='run'){const p=G.you;for(let r=Math.floor(p.y)-3;r<=p.y+3;r++)for(let c=Math.floor(p.x)-3;c<=p.x+3;c++){const i=r*COLS+c;if(c<0||c>=COLS||r<TOP||r>=ROWS||known2.has(i)||!'ick'.includes(G.grid[i])||Math.hypot(c+.5-p.x,r+.5-p.y)>2.5)continue;known2.add(i);touch(i);const[x,y]=mid(i);stars(x,y,5,KCOL[G.grid[i]],1.2)}}

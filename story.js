@@ -192,7 +192,7 @@ const FILMS={
       for(let n=4;n>=0;n--){const q=this.past(n,t);if(q)actor(g,q.x,q.y,{lvl:3,...q})} const o=this.where(t); if(o.gone)return; if(o.spin==null){actor(g,o.x,o.y,o);return}
       g.save(); g.translate(fine(o.x),fine(o.y)); g.rotate(o.spin*Math.PI/4); miner(g,0,0,{set:'you',f:1,lvl:0,pose:'eek',swing:0}); g.restore();
     },
-    over(t){const d=t-this.HIT-18;if(d>0){const k=2-ease(Math.min(1,d/9));ctx.save();ctx.translate(360,view.H*.205);ctx.scale(k,k);ctx.rotate(-.03);text('Caught!',0,0,118,ROSE);ctx.restore()}},
+    over(t){const d=t-this.HIT-18;if(d>0){const k=Math.min(ZH?1.5:2,2-ease(Math.min(1,d/9)));ctx.save();ctx.translate(360,view.H*.205);ctx.scale(k,k);ctx.rotate(-.03);text('Caught!',0,0,118,ROSE);ctx.restore()}},
     lamps(o,t){for(let n=0;n<5;n++){const q=this.past(n,t);if(q)o.push([q.x,q.y,q.set==='mad'?[1,.4,.36]:[.42,.85,1],.74])}},
     spot(who,t){const o=who==='you'?this.where(t):this.past(+who[3],t);return o&&[o.x,o.y]}
   }
@@ -204,8 +204,9 @@ function balloon(s,x,y,who,k){
   const [back,ink]=who==='maw'?['#c9fff6','#0f4f70']:who[0]==='m'?['#ffe1db','#a3203a']:who==='ghost'?['#e9fcff','#14566e']:[CREAM,'#7a3a12']; ctx.font=fontOf(46); const w=ctx.measureText(s).width+40, X=clamp(x,w/2+14,706-w/2), q=clamp(x-X,-w/2+22,w/2-22);
   ctx.save(); ctx.translate(onGrid(X),onGrid(y-92)); ctx.scale(k,k); box(-w/2,-36,w,62,INK); box(-w/2+6,-42,w-12,74,INK); box(-w/2+6,-36,w-12,62,back); box(q-10,30,20,12,INK); box(q-5,24,10,13,back); text(s,0,11,46,ink,'center','',0); ctx.restore();
 }
-const wrapped=(s,room)=>{                      // one row if it fits, or else two of about the same length
-  const wide=q=>ctx.measureText(q).width, W=s.split(' '); if(wide(s)<=room)return[s]; let best=null,far=1e9; for(let n=1;n<W.length;n++){const a=W.slice(0,n).join(' '),b=W.slice(n).join(' '),d=Math.max(wide(a),wide(b));if(d<far){far=d;best=[a,b]}} return best;
+const wrapped=(s,room)=>{                      // one row if it fits, or else two of about the same length. Chinese has no spaces: it breaks after a comma or a full stop, or else anywhere
+  const wide=q=>ctx.measureText(q).width, han=/[\u4e00-\u9fff]/.test(s), gap=han?'':' ', W=han?[...s]:s.split(' '); if(wide(s)<=room)return[s]; let best=null,far=1e9;
+  for(let n=1;n<W.length;n++){const a=W.slice(0,n).join(gap),b=W.slice(n).join(gap),d=Math.max(wide(a),wide(b));if(han&&(d>room||/^[，。！？：、…]/.test(b)))continue;const e=d-(han&&/[，。！？：]$/.test(a)?300:0);if(e<far){far=e;best=[a,b]}} return best;
 };
 function drawReel(){                           // the bars above and below, the words, and what to tap
   const t=reel.t, film=reel.film, y=view.H-236; if(reel.id==='escape'&&t>=264&&t<350){box(0,84,720,y-84,'rgba(70,170,225,.26)');for(const x of [318,402]){ctx.fillStyle=INK;arrow(x,view.H*.2,-1,46);ctx.fillStyle=CREAM;arrow(x,view.H*.2,-1,34)}}

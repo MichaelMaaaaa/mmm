@@ -5,9 +5,9 @@ const INK='#1c1018', CREAM='#fff6e6', GOLD='#ffd84d', ICE='#8df0ff', ROSE='#ffab
 
 /* ---------- text and the race display, at full resolution ---------- */
 /* the letters are drawn on a grid of their own, 18.66 squares to the em. Sizes are nudged so that every square covers whole pixels of the screen */
-const EM=18.66, sizeOf=s=>{const n=Math.round(s*scale/EM),q=n*EM/scale;return n>0&&Math.abs(q/s-1)<.15?q:s}, fontOf=s=>`${sizeOf(s)}px "Jersey 10",sans-serif`, onGrid=v=>Math.round(v*scale)/scale;
+const EM=18.66, sizeOf=s=>{const n=Math.round(s*scale/EM),q=n*EM/scale;return n>0&&Math.abs(q/s-1)<.15?q:s}, fontOf=s=>`${sizeOf(s)}px ${FACE}`, onGrid=v=>Math.round(v*scale)/scale;
 function text(s,x,y,size,col=CREAM,al='center',edge=INK,w=Math.max(6,size*.17)){
-  ctx.font=fontOf(size); ctx.textAlign='left'; const u=sizeOf(size)/EM, wide=al==='left'?0:ctx.measureText(s).width; x=onGrid(x-(al==='center'?wide/2:al==='right'?wide:0)); y=onGrid(y);
+  s=lingo(s,'c'); ctx.font=fontOf(size); ctx.textAlign='left'; const u=sizeOf(size)/EM, wide=al==='left'?0:ctx.measureText(s).width; x=onGrid(x-(al==='center'?wide/2:al==='right'?wide:0)); y=onGrid(y);
   if(w){ctx.lineJoin='miter';ctx.miterLimit=3;ctx.strokeStyle=edge;ctx.lineWidth=Math.max(1,Math.round(w/2/u))*2*u;ctx.strokeText(s,x,y)} ctx.fillStyle=col; ctx.fillText(s,x,y);
 }
 const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
@@ -111,8 +111,8 @@ function surpriseCard(){                       // a surprise introduces itself
   ctx.save(); ctx.translate(122,y+6); ctx.rotate(w); ctx.scale(k,k); {const q=24*bigOf(6.25);box(-q/2-10,-q/2-10,q+20,q+20,INK);ctx.drawImage(emblem(G.twist),-q/2,-q/2,q,q)} ctx.restore();
   const fit=(s,size,room)=>{ctx.font=fontOf(size);return Math.min(size,Math.floor(size*room/ctx.measureText(s).width))}; text(T.name,462,y-22,fit(T.name,92,470),'#fff6e6');
   let z=42; ctx.font=fontOf(z); if(ctx.measureText(T.line).width>490){ctx.font=fontOf(35);if(ctx.measureText(T.line).width<=490)z=35;else ctx.font=fontOf(z)} const words=T.line.split(' '), rows=['']; if(z===35)rows[0]=T.line;else for(const q of words){const r=rows[rows.length-1];if(r&&ctx.measureText(r+' '+q).width>462)rows.push(q);else rows[rows.length-1]=r?r+' '+q:q} rows.forEach((r,n)=>text(r,462,y+(rows.length>1?26:42)+n*42,z,'#fff0dc','center',INK,8));
-  const tag=T.big?'Game changer!':'Little extra!'; ctx.save(); ctx.font=fontOf(44); const tw=ctx.measureText(tag).width/2+16; ctx.translate(Math.max(122,tw+12),y-h/2-8); ctx.rotate(-.04); box(-tw-5,-37,tw*2+10,56,INK); box(-tw,-32,tw*2,46,GOLD); ctx.textAlign='center'; ctx.fillStyle=INK; ctx.fillText(tag,0,4); ctx.restore();
-  if(T.mood){const good=T.mood==='good',s=good?'Lucky you!':'Watch out!';ctx.save();ctx.translate(602,y+h/2+4);ctx.rotate(.04);ctx.font=fontOf(38);const m=ctx.measureText(s).width/2+13;box(-m-5,-32,m*2+10,50,INK);box(-m,-27,m*2,40,good?MINT:ROSE);ctx.textAlign='center';ctx.fillStyle=INK;ctx.fillText(s,0,4);ctx.restore()}
+  const tag=lingo(T.big?'Game changer!':'Little extra!','card'); ctx.save(); ctx.font=fontOf(44); const tw=ctx.measureText(tag).width/2+16; ctx.translate(Math.max(122,tw+12),y-h/2-8); ctx.rotate(-.04); box(-tw-5,-37,tw*2+10,56,INK); box(-tw,-32,tw*2,46,GOLD); ctx.textAlign='center'; ctx.fillStyle=INK; ctx.fillText(tag,0,4); ctx.restore();
+  if(T.mood){const good=T.mood==='good',s=lingo(good?'Lucky you!':'Watch out!','card');ctx.save();ctx.translate(602,y+h/2+4);ctx.rotate(.04);ctx.font=fontOf(38);const m=ctx.measureText(s).width/2+13;box(-m-5,-32,m*2+10,50,INK);box(-m,-27,m*2,40,good?MINT:ROSE);ctx.textAlign='center';ctx.fillStyle=INK;ctx.fillText(s,0,4);ctx.restore()}
   if(!touchy)text('Move to start the clock',360,view.H-26,36);
 }
 function banners(){
@@ -132,7 +132,7 @@ function banners(){
     if(chase()){ctx.globalAlpha=u;grown2(fig('mad',hop>16?'jump':'idle'),360+(CALM?0:Math.sin(view.clock*.105)*30),c+270-hop);ctx.globalAlpha=1}else for(let i=0;i<HEARTS;i++)icon(ICON.heart0,360+(i-1)*110,c+110,10);
     ctx.save();ctx.translate(360,c);const k=2.2-1.2*ease(u);ctx.scale(k,k);ctx.rotate(-.03);text(chase()?G.res.hurt?HURT[G.res.hurt][0]:'Caught!':'Out of hearts!',0,0,104,ROSE);ctx.restore();
   }else if(G.st==='freeze'||G.st==='rewind'){
-    const r=G.res, s=r.hurt?HURT[r.hurt][0]:r.twist==='stakes'?r.win?'Double!':'Nothing!':r.first?`You got ${r.score}`:r.win?(r.buzzer?'Last second!':r.comeback?'What a comeback!':'You beat yourself!'):r.score===r.rival?'A tie!':'Past you wins!', u=clamp((40-G.hold)/7,0,1), k=G.st==='freeze'?2.2-1.2*ease(u):1;
+    const r=G.res, s=lingo(r.hurt?HURT[r.hurt][0]:r.twist==='stakes'?r.win?'Double!':'Nothing!':r.first?`You got ${r.score}`:r.win?(r.buzzer?'Last second!':r.comeback?'What a comeback!':'You beat yourself!'):r.score===r.rival?'A tie!':'Past you wins!','c'), u=clamp((40-G.hold)/7,0,1), k=G.st==='freeze'?2.2-1.2*ease(u):1;
     const c=view.H*.44, fade=G.st==='rewind'?clamp(G.rt/260,0,1):clamp((40-G.hold)/8,0,1), sure=r.buzzer||r.comeback, who=r.first||r.hurt?null:r.win?'you':'ghost', hop=CALM?0:Math.abs(Math.sin(view.clock*.21))*50;
     if(r.hurt==='lava')edge(EDGE.fire,.95*fade);else if(!r.win){ctx.globalAlpha=.42*fade;box(0,200,720,view.H,'#0d2f52');ctx.globalAlpha=1}else if(!r.first)sunburst(360,c-30,sure?'#ff9d3a':GOLD,(sure?.46:.32)*fade);
     if(who){ctx.globalAlpha=fade;grown2(fig(who,hop>16?'jump':'idle'),360+(CALM?0:Math.sin(view.clock*.105)*30),c+276-hop);ctx.globalAlpha=1}
@@ -143,15 +143,19 @@ function banners(){
 }
 const DOT=LP/R, arrow=(x,y,d,r)=>{const n=Math.round(r*1.8/DOT);for(let i=0;i<n;i++){const h=Math.ceil(r*(i+1)/n/DOT)*DOT,X=x+d*(r-i*DOT);ctx.fillRect(onGrid(d>0?X-DOT:X),onGrid(y-h),DOT,h*2)}};       // pointing left or right, in pixels the size of the world's
 /* the name of the game: you in gold, past you in ice blue, and what the two of you fight over */
+const titleRow=(cx,parts,yy,size,cut=6)=>{    // one row of it: every part has two tones, and the darker one starts at cut
+  ctx.font=fontOf(size); const z=sizeOf(size), u=z/EM, s=parts.map(p=>p[0]).join(''), x0=onGrid(cx-ctx.measureText(s).width/2); for(const d of [2,1,0])text(s,x0,yy+d*u,size,INK,'left',INK,z*.1);
+  let x=x0; for(const [q,hi,lo] of parts){text(q,x,yy,size,hi,'left','',0);ctx.save();ctx.beginPath();ctx.rect(0,onGrid(yy-cut*u),1400,z);ctx.clip();text(q,x,yy,size,lo,'left','',0);ctx.restore();ctx.font=fontOf(size);x+=ctx.measureText(q).width}
+};
 function nameplate(cx,y,a,b,gap){              // y: the foot of the first row. a and b: how big the two rows are
-  const row=(parts,yy,size)=>{
-    ctx.font=fontOf(size); const z=sizeOf(size), u=z/EM, s=parts.map(p=>p[0]).join(''), x0=onGrid(cx-ctx.measureText(s).width/2); for(const d of [2,1,0])text(s,x0,yy+d*u,size,INK,'left',INK,z*.1);
-    let x=x0; for(const [q,hi,lo] of parts){text(q,x,yy,size,hi,'left','',0);ctx.save();ctx.beginPath();ctx.rect(0,onGrid(yy-6*u),1400,z);ctx.clip();text(q,x,yy,size,lo,'left','',0);ctx.restore();ctx.font=fontOf(size);x+=ctx.measureText(q).width}
-  };
-  row([['Me, ','#fff3c4','#ffd84d'],['Myself','#e4fbff','#5cc8ee']],y,a); row([['& Mine','#ffc27a','#ee6f45']],y+gap,b);
+  titleRow(cx,[['Me, ','#fff3c4','#ffd84d'],['Myself','#e4fbff','#5cc8ee']],y,a); titleRow(cx,[['& Mine','#ffc27a','#ee6f45']],y+gap,b);
+}
+function nameplate2(cx,y,sway=()=>0){          // the Chinese name says "the mine is full of me": you in gold, and more and more of you behind
+  titleRow(cx,[['矿里','#ffc27a','#ee6f45'],['全是','#ffffff','#f3dcc4']],y,196,4);
+  for(const [x,size,n] of [[-272,131,3],[272,131,4],[-158,187,1],[158,187,2],[0,262,0]])titleRow(cx+x,[['我',...n?['#e4fbff','#5cc8ee']:['#fff3c4','#ffd84d']]],y+190+sway(n),size,4);
 }
 function logo(){
-  const y=view.H*.105, bob=onGrid(Math.sin(view.clock*.03)*5); nameplate(360,y+bob,140,210,160); text('Race yourself. Rob yourself. Get out.',360,y+230+bob,44,CREAM);
+  const y=view.H*.105+(ZH?14:0), bob=onGrid(Math.sin(view.clock*.03)*5); ZH?nameplate2(360,y+bob,n=>onGrid(-Math.abs(Math.sin(view.clock*.045+n*1.1))*(CALM?0:9))):nameplate(360,y+bob,140,210,160); text('Race yourself. Rob yourself. Get out.',360,y+(ZH?262:230)+bob,ZH?50:44,CREAM);
   const t=view.clock%560; if(!met2&&t>130&&t<360){      // until you've picked somebody, your miner asks for attention
     const k=Math.min(1,(t-130)/7)*Math.min(1,(360-t)/7), [mx,my]=meAt(); ctx.save(); ctx.translate(mx,my-96); ctx.scale(k,k); box(-78,-34,156,56,INK); box(-72,-40,144,68,INK); box(-72,-34,144,56,CREAM); box(-10,28,20,10,INK); box(-5,22,10,12,CREAM); text('Tap me!',0,9,42,'#a3203a','center','',0); ctx.restore();
   }
@@ -236,9 +240,9 @@ function goHome(){                            // back to the title. Escape is sa
   if(arcade())leave();else{if(G.st==='panel')store();restart()}
   for(const n of ['panel','over'])$(n).hidden=true; view.fx=view.fy=1; view.note=null; confetti=[]; wipe=0; letGo(); touchAll(); view.cam=camGoal(); showTitle();
 }
-const announce=(s,sub='',c=CREAM,l=80)=>{view.note={s,sub,c,l,L:l}}, letGo=()=>{keys.clear();sticks.move=sticks.dig=null;mouse.down=false};
+const announce=(s,sub='',c=CREAM,l=80)=>{view.note={s:lingo(s,'c'),sub:lingo(sub,'c'),c,l,L:l}}, letGo=()=>{keys.clear();sticks.move=sticks.dig=null;mouse.down=false};
 function seeUI(name,a,b,c){
-  if(name==='start'&&arcade()&&G.twist){announce(TWIST[G.twist].name+'!',TWIST[G.twist].line,TWIST[G.twist].big?'#ffb768':MINT,150);wipe=S.mode==='endless'?7:0;return}
+  if(name==='start'&&arcade()&&G.twist){announce(TWIST[G.twist].name+(ZH?'！':'!'),TWIST[G.twist].line,TWIST[G.twist].big?'#ffb768':MINT,150);wipe=S.mode==='endless'?7:0;return}
   if(name==='lap'){view.miss=!b;view.bonus=a;view.squash2=c}
   else if(name==='start'&&arcade()&&S.loop>1){if(chase())S.loop===2?announce('Here you come!','Ore you dug has moved',CREAM,120):announce(`Loop ${S.loop}`,`${G.hunt.length} of you are coming`);else{announce(`Map ${S.loop}`,`Feed it ${G.quota}`);wipe=7}}
   else if(name==='level')G.twist?pop([G.you.x*U,G.you.y*U-30],`${TOOL[a]}!`,GOLD,54,90):announce(`${TOOL[a]}!`,'Made from what you dug up',GOLD,95); else if(name==='made')pop([G.you.x*U,G.you.y*U-18],`+${a} dynamite`,'#ffb03a',48,70);

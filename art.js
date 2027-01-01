@@ -246,10 +246,11 @@ const wave=(x,y,c,r=26,l=22)=>waves.push({x,y,c,r,l,L:l});                      
 const flare=(x,y,c,p=1,l=24,rays=0)=>flares.push({x,y,c,p,l,L:l,rays});                      // light that spreads down the tunnels
 const shatter=tiles=>{for(const i of tiles){const X=i%COLS*U,Y=(i/COLS|0)*U;for(let n=0;n<16;n++){const s=n>>2,u=(n%4)*4+2,x=s===0?u:s===1?15:s===2?u:0,y=s===0?0:s===1?u:s===2?15:u;bit(X+x,Y+y,(x-7.5)*.16+rnd1(.3),(y-7.5)*.16+rnd1(.3),20+n,n%3?'#6fe6ff':'#ffe07a',n%2?1.4:.8,'spark')}}};
 const pieceAt=j=>{const a=Math.PI/2+PLACE.indexOf(j)*TAU/10;return[GATE[0]+Math.cos(a)*28.7,GATE[1]+Math.sin(a)*30.4]};
-const pop=(i,s,c,size=44,l=52)=>{const[x,y]=typeof i==='number'?mid(i):i;for(const p of pops)if(Math.abs(p.y-y)<9&&p.l>p.L-18)p.y-=10;pops.push({x,y:y-4,s,c,l,L:l,size})};
+const pop=(i,s,c,size=44,l=52)=>{s=lingo(s,'c');const[x,y]=typeof i==='number'?mid(i):i;for(const p of pops)if(Math.abs(p.y-y)<9&&p.l>p.L-18)p.y-=10;pops.push({x,y:y-4,s,c,l,L:l,size})};
 const say=(s,l=55,sure=false)=>{if(sure||!bubble||bubble.l<12)bubble={s,l,L:l}};
 const ghostPos=()=>{if(G.st==='title'||G.st==='escape')return G.st==='title'||G.rival?{x:(G.st==='title'?6.15:6.3)*U,y:(TOP-HH)*U,n:0}:null;const r=G.rival;if(!r)return null;const n=Math.min(ghostAt(),r.x.length-1);return{x:r.x[n]*U,y:r.y[n]*U,n}};
-const SAY={taken:['Mine!','Too slow!','Got it!','Ha!','Yoink!'],hey:['Hey!','That was mine!','Thief!','No fair!','Give it back!'],lead:['Keep up!','Catch me!','Easy!'],behind:['Wait, what?','No way!','Come on!']};
+const SAY={taken:['Mine!','Too slow!','Got it!','Ha!','Yoink!'],hey:['Hey!','That was mine!','Thief!','No fair!','Give it back!'],lead:['Keep up!','Catch me!','Easy!'],behind:['Wait, what?','No way!','Come on!'],
+  hello:['Race you!'],ready:['Again?','Ready?','Race you!','Let\u2019s go!'],lost:['Aww!','Nooo!','Next time!'],won:['I win!','Woohoo!','Too easy!'],burn:['Hot hot!','My ore!','Eek!'],bye:['See you in 10 seconds!']};
 /* soft round spots of any colour, for smoke, glow and fire */
 const SOFT=new Map(), softOf=c=>{let k=SOFT.get(c);if(!k){const[q,g]=mk(16,16),m=/rgba?\(([^)]+)\)/.exec(c),v=m?m[1].split(',').map(Number).slice(0,3):hex(c);for(const [r,a] of [[8,.2],[5.4,.3],[3,.5]])disc(g,8,8,r,rgb(v,a));SOFT.set(c,k=q)}return k};
 const CLOUDLET=new Map(), smoke=c=>{let k=CLOUDLET.get(c);if(!k){const m=/rgba?\(([^)]+)\)/.exec(c),v=m?m[1].split(',').map(Number):[...hex(c),1],q=stuff(v.slice(0,3),{warm:0});k=clay(10,10,5,5,t=>{t.ball(-1.4,.5,2.7,2.5,q);t.ball(1.5,.7,2.5,2.3,q,{z:.3});t.ball(.2,-1.2,2.8,2.6,q,{z:.6})},{line:0,ao:.2,shadow:.06});k.a=Math.min(.8,(v[3]??1)*.86);CLOUDLET.set(c,k)}return k};
@@ -303,7 +304,7 @@ function seeArt(name,a,b,c,d,e,f){
     for(let n=0;n<8;n++)bit(X+rnd1(6),Y-1,rnd1(1.2),-.8-Math.random()*1.4,26+Math.random()*14|0,any(['#ffc247','#ff8a2a','#fff2b0']),Math.random()<.4?2:1,'ember',{hot:1}); puff(X,Y-1,5,'rgba(70,58,70,.7)',.6);
     if(c)bit(X+p.f*4,b*U-3,p.f*.3,-1.9,52,'',1,'burn',{k:K[c].bag});
   }
-  else if(name==='oops'){const q=ghostPos();if(q)pop([q.x,q.y-16],`Oops! -${b}`,'#9ff0ff',42,50);view.gbump=8;say(any(['Hot hot!','My ore!','Eek!']),50)}
+  else if(name==='oops'){const q=ghostPos();if(q)pop([q.x,q.y-16],`Oops! -${b}`,'#9ff0ff',42,50);view.gbump=8;say(any(SAY.burn),50)}
   else if(name==='shatter'){for(let n=0;n<16;n++)bit(a*U+rnd1(4),b*U-3,rnd1(2),-Math.random()*2.2,30+Math.random()*20|0,b<26?'s':'h',Math.random()*4|0,'chip');puff(a*U,b*U-2,8);view.shake=2}
   else if(name==='wake'){puff(a*U,b*U,2);pop([a*U,b*U-4],'!','#ffd84d',48,26)}
   else if(name==='bat'){if(c<0){pop([a*U,b*U-8],`${any(['How rude!','Ouch!','Pfft!'])} ${c}`,'#ff8a7a',50,60);stars(a*U,b*U,10,'#ff7a63',1.8);view.shake=3;return}pop([a*U,b*U-8],d?'Golden bat! +1 crystal':`Got one! +${c}`,d?'#ffe07a':'#e7c8ff',d?46:54,60);stars(a*U,b*U,18,'#c9a0ff',2);wave(a*U,b*U,'#c9a0ff',24,22);flare(a*U,b*U,[.8,.6,1],.9,20)}
@@ -314,8 +315,8 @@ function seeArt(name,a,b,c,d,e,f){
   else if(name==='nowarp')pop([p.x*U,p.y*U-14],'Too hot down there','#ffab9c',38);
   else if(name==='flip'){view.flip=26;view.edge=36;view.edgeC=a>0?'gold':'ice';if(Math.random()<.45)say(any(a<0?SAY.lead:SAY.behind))}
   else if(name==='start'){G.run.skin=wear;if(arcade()&&S.loop>1){if(S.mode==='endless')turnPage();else touchAll();view.cam=camGoal();view.quick=20}bubble=null;view.gift=view.show=0;view.pieces=[];wave(p.x*U,(p.y+HH)*U,'#fff6e6',18,14);puff(p.x*U,(p.y+HH)*U,6)}
-  else if(name==='ready'){touchAll();bits=[];pops=[];falls=[];waves=[];flares=[];rifts=[];view.edge=0;view.show=view.gift?110:0;bubble=null;view.cam=camGoal();view.mood=0;view.streak=0;if(G.rival&&SKINS[G.rival.skin]&&G.rival.skin!==wear&&!FIGS.has(G.rival.skin+'ghostrun000'))sewing.unshift(...outfit('ghost',G.rival.skin)); if(G.twist){const k=G.twist;todo.unshift(()=>emblem(k))} if(G.twist==='thief')sewing.unshift(...outfit('thief',wear)); if(G.rival)say(S.loop===2?'Race you!':any(['Again?','Ready?','Race you!','Let\u2019s go!']),200,true)}
-  else if(name==='finish'){view.shake=a.win?3:5;view.flash=0;view.edge=0;if(a.win){wave(p.x*U,p.y*U,'#ffe07a',70,34);wave(p.x*U,p.y*U,'#ffffff',44,24);flare(p.x*U,p.y*U,[1,.9,.6],1.6,40)}if(!a.first)say(a.win?any(['Aww!','Nooo!','Next time!']):any(['I win!','Woohoo!','Too easy!']),80,true);if(a.win)stars(p.x*U,p.y*U,40,'#ffe07a',3)}
+  else if(name==='ready'){touchAll();bits=[];pops=[];falls=[];waves=[];flares=[];rifts=[];view.edge=0;view.show=view.gift?110:0;bubble=null;view.cam=camGoal();view.mood=0;view.streak=0;if(G.rival&&SKINS[G.rival.skin]&&G.rival.skin!==wear&&!FIGS.has(G.rival.skin+'ghostrun000'))sewing.unshift(...outfit('ghost',G.rival.skin)); if(G.twist){const k=G.twist;todo.unshift(()=>emblem(k))} if(G.twist==='thief')sewing.unshift(...outfit('thief',wear)); if(G.rival)say(any(S.loop===2?SAY.hello:SAY.ready),200,true)}
+  else if(name==='finish'){view.shake=a.win?3:5;view.flash=0;view.edge=0;if(a.win){wave(p.x*U,p.y*U,'#ffe07a',70,34);wave(p.x*U,p.y*U,'#ffffff',44,24);flare(p.x*U,p.y*U,[1,.9,.6],1.6,40)}if(!a.first)say(any(a.win?SAY.lost:SAY.won),80,true);if(a.win)stars(p.x*U,p.y*U,40,'#ffe07a',3)}
   else if(name==='rewind'){view.flash=.2;bubble=null;falls=[]}
   else if(name==='panel'){touchAll();view.cam=camGoal();bits=[];pops=[]}
   else if(name==='buy'){if(a==='pick')view.gift=S.lvl;if(a==='portal')view.pieces.push(S.portal-1)}
@@ -327,7 +328,7 @@ const camGoal=()=>{if(reel)return reel.cam;const v=view.H/80;if(G.st==='title')r
 function artTick(){
   view.clock++; for(const k of ['squash','mood','flip','bump','gbump','edge','show'])view[k]=k==='squash'?view[k]*.8:Math.max(0,view[k]-1);
   view.shake*=.86; view.flash*=.86; view.cam+=(camGoal()-view.cam)*(G.st==='rewind'||view.quick-->0?.45:.16);
-  const y=G.you, g=ghostPos(); if(bubble&&--bubble.l<=0)bubble=null; if(G.st==='escape'&&G.hold===140&&G.rival)say('See you in 10 seconds!',150,true);
+  const y=G.you, g=ghostPos(); if(bubble&&--bubble.l<=0)bubble=null; if(G.st==='escape'&&G.hold===140&&G.rival)say(any(SAY.bye),150,true);
   trickTick();
   for(const b of bits){
     b.l--; const age=b.L-b.l;

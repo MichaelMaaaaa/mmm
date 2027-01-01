@@ -39,7 +39,7 @@ function takeBreak(){
 }
 function showBreak(){
   const m=S.mode, score=G.total+(G.st==='run'?G.score:0); $('pWhere').textContent=m==='try'?TWIST[G.twist]?.name||'':m==='escape'?`Loop ${S.loop}, ${S.portal} of 10 portal pieces`:`${m==='chase'?'Loop':'Map'} ${S.loop}, score ${score}`;
-  $('pQuit').textContent=m==='try'?'Back to the settings':nothingYet()?'Back to the menu':'Save and quit'; $('pAgain').hidden=!arcade()||nothingYet(); $('pSet').hidden=m==='try'; $('pAgain').textContent='Start over'; $('pNote').textContent=''; showMix(); $('paused').hidden=false; $('paused').scrollTop=0; $('paused').focus({preventScroll:true});
+  $('pQuit').textContent=m==='try'?'Back to the settings':nothingYet()?'Back to the menu':'Save and quit'; $('pAgain').hidden=!arcade()||nothingYet(); $('pSet').hidden=m==='try'; $('pAgain').textContent='Start over'; $('pAgain').dataset.sure=''; $('pNote').textContent=''; showMix(); $('paused').hidden=false; $('paused').scrollTop=0; $('paused').focus({preventScroll:true});
 }
 function goOn(){                               // three, two, one, so your thumbs are back in time
   if(!paused||paused.n)return; $('paused').hidden=true; if(!nothingYet())dropGame(S.mode); if(G.st==='run'){if(ac)eject(.1);onBreak=false;paused.n=66}else endBreak();
@@ -66,5 +66,5 @@ function setUpBreak(){                          // once the page and its little 
   document.addEventListener('change',e=>{const f=e.target;if(f.closest&&f.closest('.fader')&&f.dataset.v==='sfx')hear('take',[60],'i',4,false,'you')});           // so you can hear how loud that is
   $('pause').onclick=takeBreak; $('pGo').onclick=goOn; $('pHow').onclick=()=>openManual(MANUAL.some(p=>p.id===S.mode)?S.mode:'basics'); $('pQuit').onclick=quitBreak;
   $('pSet').onclick=()=>{const m=S.mode;if(page!==m){page=m;if($('picks').children.length)fillPicks()}openSettings()};
-  $('pAgain').onclick=()=>{const b=$('pAgain');if(b.textContent==='Start over'){b.textContent='Sure? Tap again';return}const m=S.mode;leaveBreak();begin(m)};
+  $('pAgain').onclick=()=>{const b=$('pAgain');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure? Tap again';return}const m=S.mode;leaveBreak();begin(m)};
 }

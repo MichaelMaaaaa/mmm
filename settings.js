@@ -40,7 +40,7 @@ function markSettings(){ const W=mine();
 const PIXELS=[['coarse','Chunky'],['middle','Medium'],['fine','Fine']];
 const fillPixels=()=>{$('pixels').innerHTML=PIXELS.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===look2}"><img alt="" src="${modelAt(LOOKS[k],wear,'idle').toDataURL()}">${n}</button>`).join('')};
 $('pixels').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.p===look2||paused&&!safeNow)return;try{localStorage.setItem('ten-second-mine-pixels',b.dataset.p);location.reload()}catch{const u=new URL(location.href);u.searchParams.set('pixels',b.dataset.p);location.replace(u)}};
-function openSettings(at){wake();fillPixels();showMix();if(!$('picks').children.length)fillSettings();markSettings();$('picksText').hidden=true;$('copyPicks').textContent='Copy my choices';$('forget').textContent='Erase my progress';$('title').hidden=true;$('settings').hidden=false;$('sBody').scrollTop=at??0;$('settings').focus({preventScroll:true})}
+function openSettings(at){wake();fillPixels();showMix();if(!$('picks').children.length)fillSettings();markSettings();$('picksText').hidden=true;$('copyPicks').textContent='Copy my choices';$('forget').textContent='Erase my progress';$('forget').dataset.sure='';$('title').hidden=true;$('settings').hidden=false;$('sBody').scrollTop=at??0;$('settings').focus({preventScroll:true})}
 function closeSettings(){$('settings').hidden=true;if(!paused)showTitle()}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===page)return;page=b.dataset.m;$('picksText').hidden=true;fillPicks();$('sBody').scrollTop=0};
 $('knobs').onclick=e=>{const b=e.target.closest('button');if(b){mine().mine[b.parentNode.dataset.mine]=+b.dataset.v;markSettings()}};
@@ -54,10 +54,11 @@ $('picks').onclick=e=>{
   else if(b.classList.contains('go'))tryOut([row.dataset.k],false);
   else{const k=row.dataset.k;mine().off.has(k)?mine().off.delete(k):mine().off.add(k);markSettings()}
 };
-$('forget').onclick=()=>{const b=$('forget');if(b.textContent==='Erase my progress'){b.textContent='This erases your records and saved games. Tap again to do it';return}forgetAll()};
+$('forget').onclick=()=>{const b=$('forget');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='This erases your records and saved games. Tap again to do it';return}forgetAll()};
 $('tour').onclick=()=>startTour(ALLOF);
+const choicesZh=()=>{const M=mine(),often=v=>lingo(CHANCES.find(c=>c[1]===v)?.[0]),list=(t,f)=>{const o=ALLOF.filter(k=>fits(k,page)&&f(k));return o.length?`${t}（${o.length}）：${o.map(k=>TWIST[k].name).join('、')}`:''};return[`${lingo(PAGES.find(p=>p[0]===page)[1])}。矿里：${KNOBS.map(([k,n])=>lingo(n)+lingo(AMOUNTS[M.mine[k]])).join('、')}`,`多久一次：大问题${often(M.big)}，小问题${often(M.small)}`,list('留着',k=>!M.off.has(k)&&judged.has(k)),list('不要',k=>M.off.has(k)),list('还没定',k=>!M.off.has(k)&&!judged.has(k))].filter(Boolean).join('\n')};
 const choices=()=>{const n=k=>TWIST[k].name,part2=(t,f)=>{const o=ALLOF.filter(k=>fits(k,page)&&f(k)).map(n);return o.length?`${t} (${o.length}): ${o.join(', ')}`:''};const say2=v=>CHANCES.find(c=>c[1]===v)?.[0].toLowerCase();const M=mine().mine;return[`${PAGES.find(p=>p[0]===page)[1]}. In the mine: ${KNOBS.map(([k,n])=>`${n.toLowerCase()} ${AMOUNTS[M[k]].toLowerCase()}`).join(', ')}`,`How often: game changing ${say2(mine().big)}, nice to have ${say2(mine().small)}`,part2('Keep',k=>!mine().off.has(k)&&judged.has(k)),part2('Drop',k=>mine().off.has(k)),part2('Not decided yet',k=>!mine().off.has(k)&&!judged.has(k))].filter(Boolean).join('\n')};
-$('copyPicks').onclick=async()=>{const t=$('picksText');t.value=choices();t.hidden=false;t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{try{ok=document.execCommand('copy')}catch{}}$('copyPicks').textContent=ok?'Copied!':'Select and copy the text below';$('sBody').scrollTop=1e6};
+$('copyPicks').onclick=async()=>{const t=$('picksText');t.value=ZH?choicesZh():choices();t.hidden=false;t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{try{ok=document.execCommand('copy')}catch{}}$('copyPicks').textContent=ok?'Copied!':'Select and copy the text below';$('sBody').scrollTop=1e6};
 
 /* ---------- trying them out: play one loop, then decide ---------- */
 function startTour(keys){let left=keys.filter(k=>!judged.has(k));if(!left.length){for(const k of keys)judged.delete(k);left=keys.slice()}tryOut(left,true,keys.length)}
@@ -73,3 +74,11 @@ function decide(keep){
   if(!trip.touring||!trip.keys.length){stopTrying();return} trip.k=trip.keys[0]; playTrip();
 }
 $('vKeep').onclick=()=>decide(true); $('vDrop').onclick=()=>decide(false); $('vAgain').onclick=playTrip; $('vStop').onclick=stopTrying;
+
+/* ---------- the language ---------- everything is worded while the game starts, so it starts over, just as it does for the pixels */
+for(const b of $('tongue').children)b.setAttribute('aria-pressed',b.dataset.l===LANG);
+$('tongue').onclick=e=>{
+  const l=e.target.closest('button')?.dataset.l; if(!l||l===LANG||paused&&!safeNow)return; const u=new URL(location.href), asked=u.searchParams.has('lang'); let kept=true; try{localStorage.setItem(SPOKEN,l)}catch{kept=false}
+  if(asked||!kept){u.searchParams.set('lang',l);location.replace(u)}else location.reload();
+};
+learnChinese();
