@@ -33,9 +33,9 @@ function newWindow(){                          // a new mine: paint what's on th
 }
 function moveWindow(){                         // far enough along: keep what's still in the picture, and paint the next stretch
   while(Math.floor(view.left/U)-4-BASE>=STEP9&&BASE+PW<COLS){
-    BASE+=STEP9; const by=STEP9*PB; for(const k of ['land','rim','far','dusk','glow']){const[c,g]=now[k];g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.drawImage(c,-by/R,0,c.width,c.height);g.globalCompositeOperation='source-over';level(g)}
+    BASE+=STEP9; const by=STEP9*PB; for(const k of ['land','rim','far','dusk','glow']){const[c,g]=now[k];g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.drawImage(c,-by,0,c.width,c.height);g.globalCompositeOperation='source-over';level(g)}
     for(let r=0;r<ROWS;r++)for(let c=BASE+PW-STEP9-1;c<Math.min(COLS,BASE+PW);c++)dirty.add(r*COLS+c);
-    wallX.setTransform(1,0,0,1,0,0); wallX.globalCompositeOperation='copy'; wallX.drawImage(wallC,-STEP9*U*WR/wallC.R,0,wallC.width,wallC.height); wallX.globalCompositeOperation='source-over'; level(wallX);
+    wallX.setTransform(1,0,0,1,0,0); wallX.globalCompositeOperation='copy'; wallX.drawImage(wallC,-STEP9*U*WR,0,wallC.width,wallC.height); wallX.globalCompositeOperation='source-over'; level(wallX);
     wallDone=Math.max(0,Math.min(wallDone,PW*U)-STEP9*U);
   }
 }
