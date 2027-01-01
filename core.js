@@ -15,7 +15,7 @@ const MAP=[
 'i.t..t.ch','hhh.hhhhh','hhhhhihhc','chhhhhhhh','hhhhchhhh','hhi....hh',
 'hhc....ch','hhhccc.hh','bbbbbbbbb'];
 let ALL=MAP.join('');                                       // the mine being played; Endless and Chase shuffle their own
-const COLS=9, ROWS=MAP.length, TOP=6;                       // TOP is the first row of ground
+let COLS=9, ROWS=MAP.length, TOP=6;                         // TOP is the first row of ground. Cave-in changes all three, see reshape()
 const HALLS=[[12,2,6],[22,0,5],[29,3,7],[35,1,6]];          // mineshaft tunnels: top row, first and last column
 const ORE='witck';                                        // what both runs compete for
 
@@ -35,9 +35,9 @@ const TWIST={}, NONE={};                      // the surprises live in surprises
 /* what players can change in the settings, for each mode: how much of everything is in the mine (0 none, 1 few, 2 normal, 3 lots),
    the chance of a surprise from each group per loop, and which surprises are switched off */
 const MINE={lava:2,drips:2,caves:2,bats:2,chest:2};
-const DEFAULTS=()=>({escape:{big:1/3,small:1/6,off:new Set(),mine:{...MINE}},endless:{big:0,small:0,off:new Set(),mine:{...MINE}},chase:{big:0,small:0,off:new Set(),mine:{...MINE,lava:0,drips:0,chest:0}}});
+const DEFAULTS=()=>({escape:{big:1/3,small:1/6,off:new Set(),mine:{...MINE}},endless:{big:0,small:0,off:new Set(),mine:{...MINE}},chase:{big:0,small:0,off:new Set(),mine:{...MINE,lava:0,drips:0,chest:0}},cave:{big:0,small:0,off:new Set(),mine:{...MINE,lava:0,drips:1,bats:0,chest:0}}});
 const WISH=DEFAULTS(), wish=()=>WISH[S.mode]||WISH.escape;
-const HURT={lava:['Burned!','The lava got you'],spike:['Squashed!','Squashed!'],slide:['Buried!','The roof got you'],worm:['Eaten!','The worm got you'],grudge:['Caught!','Past you got you'],meteor:['Flattened!','A meteor got you']};
+const HURT={lava:['Burned!','The lava got you'],spike:['Squashed!','Squashed!'],slide:['Buried!','The roof got you'],worm:['Eaten!','The worm got you'],grudge:['Caught!','Past you got you'],cave:['Buried!','The mine got you'],meteor:['Flattened!','A meteor got you']};
 const SPEED=6.6, JUMP=14.2, GRAV=45, FALL=21, REACH=2.6, HW=.31, HH=.43;
 const BLAST=2.35, FUSE=16, HOLD=7;            // dynamite: how far it reaches, the longest it burns, and the shortest (it goes off when it lands)
 const SHAKE=30, SWARM=5;                      // dripstone: how long it shakes before it drops. Chest: how many bats can burst out
@@ -56,7 +56,7 @@ const inp={mx:0,my:0,jump:false,dig:false,px:null,py:0,soft:false};
 let hook=()=>{};
 const luck=()=>(G.rng||Math.random)();        // tests can swap in their own dice
 
-const chase=()=>S.mode==='chase', arcade=()=>chase()||S.mode==='endless';
+const chase=()=>S.mode==='chase', caved=()=>S.mode==='cave', arcade=()=>chase()||S.mode==='endless'||S.mode==='cave';
 const odd=()=>TWIST[G.twist]||NONE;                          // the surprise in this loop, if there is one
 const times=k=>odd().times?odd().times(k):1;                  // how much one block counts this loop
 const worth=(k,i)=>K[k].v*times(k)+(odd().extra?odd().extra(k,i):0);
@@ -74,13 +74,13 @@ function fresh(){
     const[r,a,b]=HALLS[(from+n)%4], o=[]; for(let c=a;c<=b;c++)if(g[(r+1)*COLS+c]==='.'&&'dshick'.includes(g[(r+2)*COLS+c]))o.push((r+1)*COLS+c); if(o.length)g[o[luck()*o.length|0]]='q';
   }
   Object.assign(G,{grid:g,base:g.slice(),dmg:new Float32Array(g.length),t:0,rt:0,gt:0,ri:0,fi:0,ei:0,held:[],his:new Set(),gl:[],took:[],lead:[],sign:0,
-    score:0,rivalScore:0,stole:0,goal:0,bag:0,hurt:'',loot:{},opens:[],phys:{run:1,jump:1,grav:1,fall:1,grip:1,dig:1,...T.phys},ask:false,lob:false,bombs:[],marks:new Map(),rival:arcade()?null:S.best,got:{w:0,s:0,i:0,c:0,k:0},
+    score:0,rivalScore:0,stole:0,goal:0,bag:0,hurt:'',loot:{},opens:[],phys:{run:1,jump:1,grav:1,fall:1,grip:1,dig:1,...T.phys},ask:false,lob:false,bombs:[],marks:new Map(),rival:arcade()&&!caved()?null:S.best,front:-4,far:0,lost:false,got:{w:0,s:0,i:0,c:0,k:0},
     run:{x:[],y:[],f:[],g:[],ev:[],fx:[],eeks:[],bx:[],by:[],lvl:S.lvl},
-    you:{x:4.5,y:TOP-HH,vx:0,vy:0,f:1,ground:true,coyote:0,walk:0,aim:[0,1],tgt:-1,swing:0,nag:-99,eek:-99},
+    you:{x:caved()?CAVEIN.x0:4.5,y:caved()?CAVEIN.y0+1-HH:TOP-HH,vx:0,vy:0,f:1,ground:true,coyote:0,walk:0,aim:[0,1],tgt:-1,swing:0,nag:-99,eek:-99},
     bot:S.bot?{x:5.5,y:TOP-1.2,f:-1,job:-1,cut:-1}:null});
   if(G.rival)for(const [a,i] of G.rival.ev){const k=g[i];if(!K[k])continue;G.goal+=worth(k,i);if(ORE.includes(k))G.marks.set(i,a)}
   if(G.rival&&G.rival.eeks)for(const [,i] of G.rival.eeks)if(K[g[i]])G.goal-=worth(g[i],i);
-  fillPockets(); G.warps=S.warp&&G.rival?1:0; G.drips=drips(); G.bats=roost();
+  fillPockets(); G.warps=S.warp&&G.rival?1:0; G.drips=caved()?stripDrips():drips(); G.bats=roost();
   G.hunt=chase()?hunters():[]; G.quota=S.mode==='endless'?Math.round(S.aim):0; G.ahead=S.mode==='endless'?makeMine(S.loop+1).join(''):'';      // the next map is ready early, so it can be painted in time
   if(T.begin)T.begin(G.you);
 }
@@ -149,7 +149,7 @@ function aimTile(){
 function take(tiles,k,who='you'){             // one block, or a whole tree or post
   const none=locked(k), T=odd(); let v=0, steal=false;
   for(const i of tiles){
-    G.grid[i]='.'; if(none)continue;          // too hard for this tool: it breaks, but you get nothing
+    G.grid[i]='.'; if(none){if(caved())G.run.ev.push([G.t,i]);continue}          // too hard for this tool: it breaks, but you get nothing
     v+=K[k].v*times(k); if(K[k].bag)G.got[K[k].bag]+=times(k);
     if(ORE.includes(k)&&G.marks.get(i)>=G.gt)steal=true;
     G.run.ev.push([G.t,i]); if(K[k].bag)G.held.push({i,k,n:times(k),v:K[k].v*times(k)});
@@ -286,7 +286,7 @@ function drop(){
    Every block is split into 8 by 8 drops. A drop falls if it can. If it can't, it slides toward the nearest lower spot,
    so lava runs along the ground, spills over ledges and settles into flat puddles. No drop is ever made or lost.
    In the map, l only marks where a pocket starts out; the lava itself lives in G.lava. */
-const Q=8, LW2=COLS*Q, LH2=ROWS*Q, RUNFAR=28;                 // drops per block, the size of the whole mine in drops, and how far a drop looks for a way down
+const Q=8, RUNFAR=28; let LW2=COLS*Q, LH2=ROWS*Q;                 // drops per block, the size of the whole mine in drops, and how far a drop looks for a way down
 const tally=(q,W)=>{const n=new Uint16Array(q.length/W);for(let i=0;i<q.length;i++)if(q[i])n[i/W|0]++;return n};      // drops in every row, so empty rows cost nothing
 function seep(q,W,H,wall,t){                   // one step: q holds the drops, wall says which blocks are solid. Returns the first drop that moved, or -1
   const falls=t%3===0, slides=t%3===1, cols=W/Q, mark=2+t%250, solidAt=(x,y)=>y>=H||wall[(y>>3)*cols+(x>>3)], rows=q.rows||(q.rows=tally(q,W)); let moved=-1;
@@ -476,16 +476,17 @@ function makeMine(n=1){                       // map n of Endless, or the mine o
 }
 let aside=null;                                // your Escape game, put safely aside
 function enter(mode){
-  if(!arcade())aside=JSON.stringify(S);
-  Object.assign(S,NEW(),{mode,mine:{...WISH[mode].mine},lvl:2,hearts:HEARTS,aim:AIM}); Object.assign(G,{total:0,runs:[],moved:null,twist:'',res:null}); ALL=makeMine().join('');
+  if(!arcade())aside=JSON.stringify(S); if(mode!=='cave')reshape('plain');
+  Object.assign(S,NEW(),{mode,mine:{...WISH[mode].mine},lvl:2,hearts:HEARTS,aim:AIM}); Object.assign(G,{total:0,runs:[],moved:null,twist:'',res:null}); if(mode==='cave'){caveIn(1+(luck()*2e9|0));return} ALL=makeMine().join('');
   fresh(); G.st='ready'; hook('ready');
 }
-function leave(){Object.assign(S,NEW(),aside?JSON.parse(aside):{});aside=null;ALL=home();G.runs=[];G.moved=null;G.res=null;G.twist='';fresh();G.st='title'}
+function leave(){reshape('plain');Object.assign(S,NEW(),aside?JSON.parse(aside):{});aside=null;ALL=home();G.runs=[];G.moved=null;G.res=null;G.twist='';fresh();G.st='title'}
 
 /* ---------- the clock ---------- */
 function tick(){
   if(G.st==='ready'&&(inp.mx||inp.jump||inp.dig||inp.my&&odd().move)){G.st='run';hook('start')}
-  if(G.st==='run'){
+  if(G.st==='run'&&caved())caveTick();
+  else if(G.st==='run'){
     step(); rivalStep(); G.t++;
     const d=G.score-G.rivalScore, s=Math.sign(d); G.lead.push(d);
     if(G.rival&&s&&s!==G.sign){if(G.sign)hook('flip',s);G.sign=s}
@@ -493,6 +494,7 @@ function tick(){
     if(arcade()){if(G.you.y+HH>lavaAt(G.t))G.hurt='lava';huntStep();if(G.st==='run'&&(G.t>=RUN||G.hurt))lap()}
     else if(G.hurt)finish(G.hurt); else if(G.you.y+HH>lavaAt(G.t))finish('lava'); else if(G.t>=RUN)finish();
   }else if(G.st==='freeze'){
+    if(caved()&&G.hurt)G.front+=.05;            // the rocks roll on over you
     if(--G.hold<=0){if(arcade()){G.st='over';hook('over',G.res)}else{G.st='rewind';G.rt=G.run.x.length-1;hook('rewind')}}
   }else if(G.st==='rewind'){
     G.rt-=arcade()?19:13; const u=Math.max(0,G.rt), o=G.run;
@@ -547,4 +549,7 @@ function next(){
   twist(); fresh(); G.st='ready'; hook('ready');
 }
 function restart(){Object.assign(S,NEW());ALL=home();G.res=null;G.twist='';fresh();G.st='title'}
+/* the normal mine is one screen wide and 45 rows deep. Cave-in plays in a strip that's hundreds of blocks long */
+const MINESIZE={plain:[COLS,ROWS,TOP]}; let mineShape='plain';
+function reshape(to){if(to===mineShape)return;const was=mineShape;mineShape=to;[COLS,ROWS,TOP]=MINESIZE[to];LW2=COLS*Q;LH2=ROWS*Q;if(typeof refit==='function')refit(was,to)}
 ALL=home(); fresh();

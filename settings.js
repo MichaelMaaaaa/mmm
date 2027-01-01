@@ -2,7 +2,7 @@
 const WISHES='ten-second-mine-surprises', judged=new Set(); let trip=null, keepAt=0;
 const CHANCES=[['Never',0],['Rarely',1/6],['Sometimes',1/3],['Often',.5]].map(([n,v])=>[n,+v.toFixed(3)]);         // the chance per loop; both on Often means there's one in every loop
 const MOODS={good:'Helps you',bad:'Against you'}, moodOf=k=>TWIST[k].mood?MOODS[TWIST[k].mood]:'disco film candy heads party rainbow'.includes(k)?'Just looks':'Either way';
-const PAGES=[['escape','Escape','#ffcf3f'],['endless','Endless','#a8f5c0'],['chase','Chase','#ffab9c']]; let page='escape'; const mine=()=>WISH[page];
+const PAGES=[['escape','Escape','#ffcf3f'],['endless','Endless','#a8f5c0'],['chase','Chase','#ffab9c'],['cave','Cave-in','#c9b8ff']]; let page='escape'; const mine=()=>WISH[page];
 const AMOUNTS=['None','Few','Normal','Lots'], KNOBS=[['lava','Lava pockets','They glow in the rock. Dig in and lava pours out.'],['drips','Dripstone','Falls when you are under it. Dig in to smash it.'],['caves','Caves','Open spaces you can drop through.'],['bats','Bats','They sleep in the caves. Catch one for 10 points.'],['chest','Chests','A second to open, and the loot is yours.']];
 const ROUND=m=>{for(const g of ['big','small'])m[g]=+m[g].toFixed(3)}; for(const m in WISH)ROUND(WISH[m]);
 const load1=(m,d)=>{const W=WISH[m];for(const g of ['big','small'])if(CHANCES.some(c=>c[1]===d[g]))W[g]=d[g];if(d.often===0)W.big=W.small=0;if(d.often===1)W.big=W.small=.5;for(const k of d.off||[])if(TWIST[k])W.off.add(k);for(const k in MINE)if([0,1,2,3].includes(d.mine?.[k]))W.mine[k]=d.mine[k]};      // older saves only knew about Escape
@@ -10,7 +10,7 @@ try{const d=JSON.parse(localStorage.getItem(WISHES))||{};if(d.modes){for(const[m
 const plainOf=m=>({big:WISH[m].big,small:WISH[m].small,off:[...WISH[m].off],mine:{...WISH[m].mine}});
 const saveWishes=()=>{try{localStorage.setItem(WISHES,JSON.stringify({modes:Object.fromEntries(PAGES.map(([m])=>[m,plainOf(m)])),judged:[...judged]}))}catch{}};
 const GROUPS=[['big','Game changing','They change how you have to play.',k=>TWIST[k].big],['small','Nice to have','A bonus, or just for fun.',k=>!TWIST[k].big]], inGroup=f=>Object.keys(TWIST).filter(k=>f(k)&&fits(k,page)), ALLOF=Object.keys(TWIST);
-const EMPIC=new Proxy({},{get:(o,k)=>o[k]||(o[k]=emblem(k).toDataURL())});               // drawn the first time anyone looks
+const EMPIC=new Proxy({},{get:(o,k)=>o[k]||(o[k]=borrow(()=>emblem(k).toDataURL()))});               // drawn the first time anyone looks
 const hangEmblems=()=>{for(const i of $('picks').querySelectorAll('img[data-e]'))todo.push(()=>{if(i.isConnected&&!i.src)i.src=EMPIC[i.dataset.e]})};       // one by one, so the page opens at once
 
 /* ---------- the page ---------- */
@@ -20,8 +20,9 @@ function fillSettings(){
   fillPicks();
 }
 function fillPicks(){                          // the surprises that work in this mode
-  $('supNote').textContent=page==='escape'?'From loop 3, a loop can bring one of these. Good and bad ones come up equally often.':`Off unless you turn them on here. Then they can turn up from ${page==='endless'?'map':'loop'} 3. The ones about racing past you are only in Escape.`;
-  $('mineNote').textContent='from your next new game'; $('mineNote').style.display=page==='escape'||paused||HELD[page]?'inline':'none';
+  const deep=page==='cave'; for(const q of $('knobs').querySelectorAll('.seg'))q.parentNode.hidden=deep&&!['drips','caves'].includes(q.dataset.mine); $('picks').hidden=deep;
+  $('supNote').textContent=deep?'There are none here. A falling mine is surprise enough.':page==='escape'?'From loop 3, a loop can bring one of these. Good and bad ones come up equally often.':`Off unless you turn them on here. Then they can turn up from ${page==='endless'?'map':'loop'} 3. The ones about racing past you are only in Escape.`;
+  $('mineNote').textContent=deep?'from your next new mine':'from your next new game'; $('mineNote').style.display=page==='escape'||paused||HELD[page]?'inline':'none';
   $('defaults').textContent=`Reset ${PAGES.find(p=>p[0]===page)[1]}`;
   $('picks').innerHTML=GROUPS.map(([id,name,line,f])=>`<h2>${name}<small data-count="${id}"></small></h2><p>${line}</p><p class="ask">How often?</p><div class="seg" data-group="${id}">${CHANCES.map(([n,v])=>`<button type="button" data-v="${v}">${n}</button>`).join('')}</div><div class="bulk"><button type="button" data-tour="${id}">Try these</button><button type="button" data-all="${id}" data-on="1">All on</button><button type="button" data-all="${id}" data-on="">All off</button></div>`+
     inGroup(f).map(k=>`<div class="pick" data-k="${k}"><img alt="" data-e="${k}"><div><b>${TWIST[k].name}</b><small>${TWIST[k].line}</small><i class="${TWIST[k].mood||''}">${moodOf(k)}</i></div><button type="button" class="go" aria-label="Try ${TWIST[k].name}">Try</button><button type="button" class="sw" role="switch" aria-label="${TWIST[k].name}"></button></div>`).join('')).join('');

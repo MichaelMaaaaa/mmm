@@ -15,8 +15,8 @@ const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
 function plate(x,y,w,h,c='rgba(38,24,38,.94)'){box(x,y-6,w,h+12,INK);box(x-6,y,w+12,h,INK);box(x,y,w,h,c);box(x,y,w,5,'rgba(255,255,255,.14)')}
 const bigOf=k=>Math.max(1,Math.round(k*scale/R))*R/scale, icon=(c,x,y,k)=>{k=bigOf(k);ctx.drawImage(c,onGrid(x-c.w*k/2),onGrid(y-c.h*k/2),c.w*k,c.h*k)}, face2=(set,x,y,k=3,skin)=>{k=bigOf(k);ctx.drawImage(mug(set,skin),onGrid(x-9.5*k),onGrid(y-15.4*k),18*k,16*k)};         // x: the middle of the head, y: its chin
 const badgeOf=(x,y)=>{const q=24*bigOf(1.75);box(x,y,q+8,q+8,INK);ctx.drawImage(emblem(G.twist),onGrid(x+4),onGrid(y+4),q,q)};       // the surprise of this loop, small
-let stripKey=-1; const [stripC,strip]=mk(AW,26);
-const tops={endless:{score:0,loop:0},chase:{score:0,loop:0}}; for(const m in tops)try{Object.assign(tops[m],JSON.parse(localStorage.getItem('ten-second-mine-'+m))||{})}catch{}
+let stripKey=-1; const SW=AW, [stripC,strip]=mk(SW,26);            // SW: art units across the screen, for everything that isn't part of the world
+const tops={endless:{score:0,loop:0},chase:{score:0,loop:0},cave:{score:0,loop:0}}; for(const m in tops)try{Object.assign(tops[m],JSON.parse(localStorage.getItem('ten-second-mine-'+m))||{})}catch{}
 /* Escape is about getting out in the fewest loops, so the quickest game is kept, with how far its portal was at every loop */
 let quickest=null; try{const d=JSON.parse(localStorage.getItem('ten-second-mine-escape')),n=+localStorage.getItem('ten-second-mine-best');quickest=d&&d.loops?d:n?{loops:n,pace:[]}:null}catch{}
 const pieces=n=>`${n} ${n===1?'piece':'pieces'}`, loopsOf=n=>`${n} ${n===1?'loop':'loops'}`;
@@ -42,9 +42,10 @@ function arcadeHud(){                         // Endless: this map's target. Cha
 }
 function hud(){
   const day=dayTime(), left=Math.max(0,(RUN-G.t)/60), live=G.st==='run', hot=live&&left<=3, after=G.st==='freeze'||G.st==='rewind';
-  const key=Math.round(day*80); if(stripKey!==key){stripKey=key;sky(strip,AW,26,day,18,23,2.7);const s2=skyAt(day),sun2=sunAt(day).map(v=>40+v*.6);strip.imageSmoothingEnabled=true;strip.drawImage(tinted(HILLS3[0],s2[3],.42,sun2),0,8,AW,78,0,11,AW,19);strip.drawImage(tinted(HILLS3[2],s2[3],.05,sun2),0,40,AW,46,0,16,AW,15)} ctx.drawImage(stripC,0,0,720,130);
+  const key=Math.round(day*80); if(stripKey!==key){stripKey=key;sky(strip,SW,26,day,18,23,2.7);const s2=skyAt(day),sun2=sunAt(day).map(v=>40+v*.6);strip.imageSmoothingEnabled=true;strip.drawImage(tinted(HILLS3[0],s2[3],.42,sun2),0,8,SW,78,0,11,SW,19);strip.drawImage(tinted(HILLS3[2],s2[3],.05,sun2),0,40,SW,46,0,16,SW,15)} ctx.drawImage(stripC,0,0,720,130);
   box(0,128,720,72,INK); box(0,134,720,58,'#33222f'); box(0,134,720,4,'#4d3646');
-  if(hot&&!CALM){const u=1-left%1;ctx.strokeStyle=`rgba(255,113,89,${.85*(1-u)})`;ctx.lineWidth=2+9*(1-u);ctx.beginPath();ctx.arc(360,62,56+u*100,0,TAU);ctx.stroke()}
+  if(hot&&!CALM&&!caved()){const u=1-left%1;ctx.strokeStyle=`rgba(255,113,89,${.85*(1-u)})`;ctx.lineWidth=2+9*(1-u);ctx.beginPath();ctx.arc(360,62,56+u*100,0,TAU);ctx.stroke()}
+  if(caved()){caveHud();return}
   const size=hot&&!CALM?112+34*Math.max(0,left%1*2-1):112; text(left.toFixed(1),360,96,Math.round(size),hot?'#ff7159':CREAM);
   if(arcade()){arcadeHud();return}
   text(S.mode==='try'?'Practice':`Loop ${after?S.loop-1:S.loop}`,22,48,44,CREAM,'left');
@@ -62,14 +63,14 @@ function hud(){
     text(d>0?`${d} ahead`:d<0?`${-d} behind`:'Neck and neck',0,10,46,d>0?MINT:d<0?ROSE:CREAM); ctx.restore();
   }
 }
-const vig=(r,g,b,top=.85)=>{const W=AW,H=256,[c,x]=mk(W,H,1),img=x.createImageData(W,H),D=img.data;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=Math.abs((i+.5)/W-.5)*2,v=Math.abs((j+.5)/H-.5)*2,l=Math.max(0,Math.hypot(u**5,v**7)-.3)/.7,q=clamp(Math.floor(l*4+dither(i,j)+.5),0,4),o=(j*W+i)*4;D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=q/4*top*255}x.putImageData(img,0,0);return c}, vigC=vig(255,40,30,.75), EDGE={gold:vig(255,200,50),ice:vig(70,215,255),fire:vig(255,110,20)};
+const vig=(r,g,b,top=.85)=>{const W=SW,H=256,[c,x]=mk(W,H,1),img=x.createImageData(W,H),D=img.data;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=Math.abs((i+.5)/W-.5)*2,v=Math.abs((j+.5)/H-.5)*2,l=Math.max(0,Math.hypot(u**5,v**7)-.3)/.7,q=clamp(Math.floor(l*4+dither(i,j)+.5),0,4),o=(j*W+i)*4;D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=q/4*top*255}x.putImageData(img,0,0);return c}, vigC=vig(255,40,30,.75), EDGE={gold:vig(255,200,50),ice:vig(70,215,255),fire:vig(255,110,20)};
 const edge=(c,a)=>{ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.drawImage(c,0,200,720,view.H-200);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'};      // it adds light, so it never muddies what's under it
 let confetti=[]; const party=n=>{for(let i=0;i<n;i++)confetti.push({x:Math.random()*720,y:180-Math.random()*520,vx:(Math.random()-.5)*3,vy:4+Math.random()*6,t:Math.random()*60,s:10+Math.random()*8,c:[GOLD,ICE,ROSE,MINT,'#fff'][i%5]})};
 const grown2=(c,x,y)=>{const k=bigOf(12);ctx.drawImage(c,onGrid(x-FIG.x*k),onGrid(y-FIG.y*k),FIG.w*k,FIG.h*k)};                    // somebody, very big
-const [smallC,smallX]=mk(AW,LOH), small=(a,y0,h,f)=>{const g=smallX;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,smallC.width,smallC.height);const k=AW*R/720;g.setTransform(k,0,0,k,0,-y0*k);f(g);ctx.globalAlpha=a;ctx.drawImage(smallC,0,0,AW,h/LP,0,y0,720,h);ctx.globalAlpha=1};       // whatever f draws comes out in pixels the size of the world's
+const [smallC,smallX]=mk(SW,330), small=(a,y0,h,f)=>{const g=smallX;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,smallC.width,smallC.height);const k=SW*R/720;g.setTransform(k,0,0,k,0,-y0*k);f(g);ctx.globalAlpha=a;ctx.drawImage(smallC,0,0,SW,h/LP,0,y0,720,h);ctx.globalAlpha=1};       // whatever f draws comes out in pixels the size of the world's
 function sunburst(x,y,c,a){small(a,200,view.H-200,g=>{g.translate(x,y);g.rotate(CALM?0:view.clock*.012);g.fillStyle=c;for(let n=0;n<14;n++){g.rotate(TAU/14);g.beginPath();g.moveTo(0,0);g.lineTo(1500,-165);g.lineTo(1500,165);g.fill()}})}
 function overlay(){                           // everything that floats above the world
-  const at=(x,y)=>{const X=x*LP,Y=(y-view.cam)*LP;return[view.fx<0?720-X:X,view.fy<0?200+view.H-Y:Y]}, going=G.st==='run'||G.st==='freeze';
+  const at=(x,y)=>{const X=(x-view.left)*WP,Y=(y-view.cam)*WP;return[view.fx<0?720-X:X,view.fy<0?200+view.H-Y:Y]}, going=G.st==='run'||G.st==='freeze'; if(caved()&&near9()>0)edge(EDGE.fire,near9()*(.4+.2*Math.sin(view.clock*.5)));
   if(G.rival&&G.st==='run'){
     let n=0; for(let j=G.ri;j<G.rival.ev.length&&n<4;j++){const [a,i]=G.rival.ev[j],k=G.base[i],w=a-G.gt;if(w>150)break;if(!ORE.includes(k)||G.grid[i]!==k||(i/COLS|0)>=lavaAt(G.t)||((k==='w'||k==='t')&&G.grid[i-COLS]===k))continue;const[x,y]=at((i%COLS+.5)*U,((i/COLS|0)+.5)*U);if(y<250)continue;n++;text((w/60).toFixed(1),x,y+15,44,'#fff')}
   }
@@ -78,13 +79,13 @@ function overlay(){                           // everything that floats above th
     const[x,y]=at(q.x,q.y), d=Math.round(Math.abs(q.y-G.you.y*U)/U);
     if(going&&(y<262||y>view.H-30)){const up=y<262,yy=up?282:view.H-70,b=Math.abs(Math.sin(view.clock*.1))*8*(up?-1:1);ctx.fillStyle=INK;tri(x,yy+b,up,22);ctx.fillStyle=ICE;tri(x,yy+b,up,15);text(`${d}`,x,up?yy+52:yy-22,42,ICE)}
     if(bubble){
-      const s=bubble.s, k=Math.min(1,(bubble.L-bubble.l)/5+.3)*Math.min(1,bubble.l/6+.2); ctx.font=fontOf(42); const w=ctx.measureText(s).width+36, ox=G.st==='ready'?-13*LP:0, bx=clamp(x+ox,w/2+14,706-w/2), by=y<262?390:y>view.H-30?view.H-190:Math.max(300,y-78);
+      const s=bubble.s, k=Math.min(1,(bubble.L-bubble.l)/5+.3)*Math.min(1,bubble.l/6+.2); ctx.font=fontOf(42); const w=ctx.measureText(s).width+36, ox=G.st==='ready'?-13*WP:0, bx=clamp(x+ox,w/2+14,706-w/2), by=y<262?390:y>view.H-30?view.H-190:Math.max(300,y-78);
       ctx.save(); ctx.translate(bx,by); ctx.scale(k,k); box(-w/2,-34,w,58,INK); box(-w/2+6,-40,w-12,70,INK); box(-w/2+6,-34,w-12,58,view.mood>0?'#ffe1db':'#e9fcff'); if(!(y<262||y>view.H-30)){box(clamp(x+ox-bx,-w/2+20,w/2-20)-10,28,20,10,INK);box(clamp(x+ox-bx,-w/2+20,w/2-20)-5,22,10,12,view.mood>0?'#ffe1db':'#e9fcff')} text(s,0,10,42,view.mood>0?'#a3203a':'#14566e','center','',0); ctx.restore();
     }
   }
   for(const p of pops){const[x,y]=at(p.x,p.y); if(y<225||y>view.H)continue; const k=p.L-p.l<6?1.35-(p.L-p.l)*.06:1; ctx.globalAlpha=Math.min(1,p.l/12); ctx.font=fontOf(Math.round(p.size*k)); const w=ctx.measureText(p.s).width/2+12; text(p.s,clamp(x,w,720-w),Math.max(y,318),Math.round(p.size*k),p.c); ctx.globalAlpha=1}
   if(view.edge>0&&G.st==='run')edge(EDGE[view.edgeC],.5*Math.sin(Math.PI*Math.min(1,view.edge/36)));
-  if(G.st==='run'&&G.t>RUN-180){ctx.globalAlpha=CALM?.2:.14+.24*((RUN-G.t)%60)/60;ctx.drawImage(vigC,0,200,720,view.H-200);ctx.globalAlpha=1}
+  if(G.st==='run'&&G.t>RUN-180&&!caved()){ctx.globalAlpha=CALM?.2:.14+.24*((RUN-G.t)%60)/60;ctx.drawImage(vigC,0,200,720,view.H-200);ctx.globalAlpha=1}
   if(view.flash>.02&&!CALM){ctx.globalAlpha=Math.min(.8,view.flash);box(0,200,720,view.H,'#fff');ctx.globalAlpha=1}
 }
 const tri=(x,y,up,r)=>{const n=Math.round(r*1.7/(LP/R));for(let i=0;i<n;i++){const q=LP/R,w=Math.ceil(r*(i+1)/n/q)*q,Y=y+(up?-r+i*q:r-(i+1)*q);ctx.fillRect(onGrid(x-w),onGrid(Y),w*2,q)}};
@@ -126,12 +127,13 @@ function banners(){
   const N=view.note; if(N&&N.l>0&&G.st==='run'){const u=Math.min(1,N.l/14,(N.L-N.l)/6+.2);ctx.globalAlpha=Math.min(1,u);ctx.font=fontOf(84);const wide=Math.min(1,670/ctx.measureText(N.s).width);text(N.s,360,view.H*.3,Math.round(84*wide*(.7+.3*Math.min(1,u))),N.c||CREAM);if(N.sub)text(N.sub,360,view.H*.3+58,46,CREAM);ctx.globalAlpha=1}
   if(G.st==='ready'&&G.twist)surpriseCard();
   else if(G.st==='ready'){
-    const [a,b]=arcade()?chase()?['Score all you can','before past you catches you']:[`The portal wants ${G.quota}`,'Feed it less or die, and it eats a heart']:!S.lvl?['Chop the trees!',S.loop===1?'You only have your hands':'6 wood makes a wooden pickaxe']:view.gift===S.lvl&&S.loop!==2?[TOOL[S.lvl]+'!',['','Now you can get stone','Now you can get iron','Now you can get crystals','Nothing digs faster'][S.lvl]]:S.loop===2?['Past you is back','It takes the outlined ore. Beat it there!']:[`Beat ${G.goal}`,'Move to start the clock'];
+    const [a,b]=caved()?G.rival?['Past you is ahead','It digs the way, but it takes the ore']:['Run to the right!','When you move, the mine comes down']:arcade()?chase()?['Score all you can','before past you catches you']:[`The portal wants ${G.quota}`,'Feed it less or die, and it eats a heart']:!S.lvl?['Chop the trees!',S.loop===1?'You only have your hands':'6 wood makes a wooden pickaxe']:view.gift===S.lvl&&S.loop!==2?[TOOL[S.lvl]+'!',['','Now you can get stone','Now you can get iron','Now you can get crystals','Nothing digs faster'][S.lvl]]:S.loop===2?['Past you is back','It takes the outlined ore. Beat it there!']:[`Beat ${G.goal}`,'Move to start the clock'];
     const y=Math.round(view.H*.585)-Math.round(Math.max(0,readyFor<8?(8-readyFor)*30:0)); plate(50,y,620,122); text(a,360,y+56,68,CREAM); text(b,360,y+102,40,'#ecdbe2','center',INK,6);
     if(!touchy){text(S.loop<4?'A and D run, W jumps. Dig with the mouse or arrow keys':'',360,view.H-26,36)}
   }
   if(!S.lvl&&(G.st==='ready'||G.st==='run'))for(const c of [1,7])if(G.grid[45+c]==='w'){const x=(c+.5)*80+(c<4?84:-84),y=(4.1*U-view.cam)*LP+Math.sin(view.clock*.14)*10;ctx.fillStyle=INK;arrow(x,y,c<4?-1:1,38);ctx.fillStyle=GOLD;arrow(x,y,c<4?-1:1,28)}
-  if(arcade()&&G.st==='rewind'){
+  if(caved()){if(G.st==='freeze')caveFreeze()}
+  else if(arcade()&&G.st==='rewind'){
     const s=view.squash2?HURT[view.squash2][0]:view.miss?'Not enough!':chase()?`Survived! +${view.bonus}`:'Yum!', c=view.H*.42; if(view.miss){ctx.globalAlpha=.3;box(0,200,720,view.H,'#5a0f1c');ctx.globalAlpha=1;icon(ICON.heart0,360,c+80,11)} text(s,360,c,92,view.miss?ROSE:chase()?ICE:MINT);
     for(const x of [330,390]){ctx.fillStyle=INK;arrow(x,c+190,-1,34);ctx.fillStyle=CREAM;arrow(x,c+190,-1,24)}
   }else if(arcade()&&G.st==='freeze'){
@@ -179,11 +181,11 @@ function draw(){
     for(let n=0;n<40;n++){const a=hash(n,1)*TAU, d=((view.clock*.006+hash(n,2))%1)**2*view.H*.7, q=2+d*.012;box(360+Math.cos(a)*d,view.H/2+Math.sin(a)*d,q,q,`rgba(244,255,251,${Math.min(1,d/200)})`)} return;
   }
   paintWorld(); ctx.setTransform(scale,0,0,scale,0,0); ctx.imageSmoothingEnabled=false; ctx.globalAlpha=1;
-  const f=onGrid((view.cam-topOf())*LP)/LP, s=CALM||view.shake<.5?0:view.shake, turned=view.fx!==1||view.fy!==1, mid2=(200+view.H)/2;
+  const f=onGrid((view.cam-topOf())*WP)/WP, e9=onGrid((view.left-leftOf())*WP), w9=loC.w*WP, h9=LOH*WP, s=CALM||view.shake<.5?0:view.shake, turned=view.fx!==1||view.fy!==1, mid2=(200+view.H)/2;
   if(turned){box(0,0,720,view.H,'#07050b');ctx.save();ctx.translate(360,mid2);ctx.scale(view.fx||.01,view.fy||.01);ctx.translate(-360,-mid2)}
   if(reel){filmStrip(s);drawReel();drawBreak();return}
-  ctx.drawImage(loC,0,0,AW,330,0,-f*LP,720,330*LP);
-  if(s)ctx.drawImage(loC,0,0,AW,330,(Math.random()-.5)*s,(Math.random()-.5)*s*2.4-f*LP,720,330*LP);       // a bump on big moments only, mostly up and down
+  ctx.drawImage(loC,0,0,loC.w,LOH,-e9,-f*WP,w9,h9);
+  if(s)ctx.drawImage(loC,0,0,loC.w,LOH,(Math.random()-.5)*s-e9,(Math.random()-.5)*s*2.4-f*WP,w9,h9);       // a bump on big moments only, mostly up and down
   if(turned)ctx.restore();
   if(G.st==='title'){drawBreak();logo();return}
   if(G.st==='escape'){overlay();const h=G.hold;if(h>285){ctx.globalAlpha=clamp((h-285)/30,0,1);box(0,0,720,view.H,'#f4fffb');ctx.globalAlpha=1}return}
@@ -234,10 +236,11 @@ function showPanel(){
   $('next').innerHTML=`Start loop ${S.loop}<small>${!quickest&&bring||paceLine()}</small>`; $('panel').classList.toggle('nudge',S.loop<4&&can(PICK[S.lvl]||{x:1}));
   $('panel').hidden=false; drawMap(); store();
 }
-function showOver(r){                         // the end of an Endless or Chase game
+function showOver(r){                         // the end of a game of Endless, Chase or Cave-in
   dropGame(r.mode); const m=r.mode, old=tops[m].score, best=r.score>old; if(best)try{tops[m]={score:r.score,loop:r.loop};localStorage.setItem('ten-second-mine-'+m,JSON.stringify(tops[m]))}catch{}
   $('fate').textContent=m==='chase'?r.hurt?HURT[r.hurt][1]+(r.hurt==='spike'?'':'!'):'Caught yourself!':'Out of hearts!'; $('points').textContent=r.score; $('record').textContent=best?old?`New best! It was ${old}.`:'Your first score to beat.':`Your best is ${old}.`; $('record').className=best?'win':'';
-  const n=m==='chase'?r.loop-1:r.loop; $('tale').textContent=`${n} ${m==='chase'?n===1?'loop survived':'loops survived':n===1?'map':'maps'}, ${r.bats} ${r.bats===1?'bat':'bats'} caught`; const news=m==='endless'&&openUp('chase'); $('homeward').hidden=!news; $('over').classList.toggle('news2',!!news); $('over').hidden=false; if((best||news)&&!CALM)party(90);
+  const n=m==='chase'?r.loop-1:r.loop; $('tale').textContent=`${n} ${m==='chase'?n===1?'loop survived':'loops survived':n===1?'map':'maps'}, ${r.bats} ${r.bats===1?'bat':'bats'} caught`; const deep=m==='cave', to={endless:'chase',chase:'cave'}[m], news=!!to&&openUp(to); $('homeward').hidden=!news; $('homeward').dataset.to=to||''; $('homeward').innerHTML=to==='cave'?'Cave-in is open!<small>The mine has had enough of you</small>':'Chase is open!<small>Somebody wants their ore back</small>';
+  $('newmine').hidden=!deep; $('retry').innerHTML=deep&&r.hurt?'Again<small>Past you digs ahead, and you keep your pickaxe</small>':'Go again'; if(deep){$('fate').textContent=!r.hurt?'You got out!':HURT[r.hurt][1]+(r.hurt==='spike'?'':'!');$('points').textContent=`${r.score} m`;$('record').textContent=best?old?`New best! It was ${old} m.`:'Your first score to beat.':`Your best is ${old} m.`;$('tale').textContent=`Try ${r.loop} in this mine`+(r.past?`, best ${Math.max(r.past,r.score)} m`:'')} $('over').classList.toggle('news2',!!news); $('over').hidden=false; if((best||news)&&!CALM)party(90);
 }
 const SAVE='ten-second-mine-save', store=()=>{if(!arcade())dropGame('escape');if(!arcade())try{G.st==='panel'?localStorage.setItem(SAVE,JSON.stringify(S)):localStorage.removeItem(SAVE)}catch{}};
 const good=d=>d&&(d.v===3||d.v===4)&&(d.mode||'escape')==='escape'&&d.loop>1&&d.have?{...NEW(),...d,mine:d.mine||{...MINE,lava:0},v:4,mode:'escape',have:{...NEW().have,...d.have}}:null, saved=()=>{try{return good(JSON.parse(localStorage.getItem(SAVE)))}catch{return null}};
@@ -262,7 +265,7 @@ const announce=(s,sub='',c=CREAM,l=80)=>{view.note={s:lingo(s,'c'),sub:lingo(sub
 function seeUI(name,a,b,c){
   if(name==='start'&&arcade()&&G.twist){announce(TWIST[G.twist].name+(ZH?'！':'!'),TWIST[G.twist].line,TWIST[G.twist].big?'#ffb768':MINT,150);wipe=S.mode==='endless'?7:0;return}
   if(name==='lap'){view.miss=!b;view.bonus=a;view.squash2=c}
-  else if(name==='start'&&arcade()&&S.loop>1){if(chase())S.loop===2?announce('Here you come!','Ore you dug has moved',CREAM,120):announce(`Loop ${S.loop}`,`${G.hunt.length} of you are coming`);else{announce(`Map ${S.loop}`,`Feed it ${G.quota}`);wipe=7}}
+  else if(name==='start'&&arcade()&&!caved()&&S.loop>1){if(chase())S.loop===2?announce('Here you come!','Ore you dug has moved',CREAM,120):announce(`Loop ${S.loop}`,`${G.hunt.length} of you are coming`);else{announce(`Map ${S.loop}`,`Feed it ${G.quota}`);wipe=7}}
   else if(name==='level')G.twist?pop([G.you.x*U,G.you.y*U-30],`${TOOL[a]}!`,GOLD,54,90):announce(`${TOOL[a]}!`,'Made from what you dug up',GOLD,95); else if(name==='made')pop([G.you.x*U,G.you.y*U-18],`+${a} dynamite`,'#ffb03a',48,70);
   else if(name==='caught'||name==='out')letGo(); else if(name==='over')showOver(a);
   if(name==='finish'&&a.win&&!a.first&&!CALM)party(a.buzzer||a.comeback?130:55); if(name==='panel'||name==='ready')confetti=[];
@@ -281,7 +284,7 @@ $('leaf').addEventListener('pointerup',e=>{if(!swipe||!reading)return;const x=e.
 /* a new game keeps the old one saved until its first loop is finished */
 $('play').onclick=()=>{if(HELD.escape){wake();takeUp('escape');return}const d=saved();if(d){wake();resume(d)}else meet('escape',()=>firstDay(start))}; $('anew').onclick=()=>meet('escape',()=>firstDay(()=>{restart();start()})); $('next').onclick=start;
 setUpChapters();
-$('retry').onclick=()=>begin(S.mode); $('menu').onclick=goHome;
+$('retry').onclick=()=>{if(!caved())return begin(S.mode);wake();dropGame('cave');$('over').hidden=true;wipe=14;readyFor=0;confetti=[];view.note=null;againHere()}; $('newmine').onclick=()=>begin('cave'); $('menu').onclick=goHome;
 $('again').onclick=()=>{$('end').hidden=true;restart();touchAll();showTitle()};
 $('shop').onclick=e=>{const b=e.target.closest('button');if(b&&buy(b.dataset.id)&&G.st==='panel')showPanel()};
 /* the sound switch is a speaker, without a word: waves when it's on, a cross when it's off */
@@ -322,7 +325,7 @@ function read(){
   const FX1=view.fx<0?-1:1, FY1=view.fy<0?-1:1; inp.mx*=FX1; p.aim=ax||ay?[p.aim[0]*FX1,p.aim[1]*FY1]:p.aim; inp.my=(k('KeyS')?1:0)-(inp.jump?1:0);
   if(sticks.move){const dx=sticks.move.dx*FX1,dy=sticks.move.dy*FY1;if(Math.abs(dx)>9)inp.mx=clamp(dx/30,-1,1);if(dy<-22)inp.jump=true;if(Math.abs(dy)>9)inp.my=clamp(dy/30,-1,1)}
   if(sticks.dig){const dx=sticks.dig.dx*FX1,dy=sticks.dig.dy*FY1,d=Math.hypot(dx,dy);if(d>9)p.aim=[dx/d,dy/d];inp.dig=true}
-  if(mouse.down){inp.dig=true;inp.px=(FX1<0?720-mouse.x:mouse.x)/80;inp.py=((FY1<0?200+view.H-mouse.y:mouse.y)/LP+view.cam)/U}
+  if(mouse.down){inp.dig=true;inp.px=((FX1<0?720-mouse.x:mouse.x)/WP+view.left)/U;inp.py=((FY1<0?200+view.H-mouse.y:mouse.y)/WP+view.cam)/U}
   if(hands==='one'&&!mouse.down&&!inp.dig){const s=sticks.move,on=s&&Math.hypot(s.dx,s.dy)>9;if(on&&Math.abs(s.dy)>Math.abs(s.dx)*1.6)inp.mx=0;selfDig(on?s.dx*FX1:inp.mx,on?s.dy*FY1:inp.my)}
   if(bot)bot(inp);
 }
@@ -331,8 +334,8 @@ function read(){
 function fit(){
   const iw=innerWidth, ih=innerHeight; let w,h;
   if(iw<600&&ih/iw>1.5){view.H=clamp(720*ih/iw,1080,1600);w=iw;h=iw*view.H/720}else{view.H=1280;h=ih;w=ih*720/1280;if(w>iw){w=iw;h=w*1280/720}}
-  $('frame').style.width=w+'px'; $('frame').style.height=h+'px'; zoom=w/720; $('frame').style.setProperty('--z',zoom); sharp=clamp(Math.round(w*(devicePixelRatio||1)/(AW*R)),2,Math.max(2,Math.floor(finest*300/(AW*R)))); cv.width=AW*R*sharp; cv.height=Math.round(cv.width*h/w); scale=cv.width/720;      // every pixel of the world becomes sharp by sharp pixels of the canvas
-  view.cam=camGoal(); if(G.st==='panel')drawMap();
+  $('frame').style.width=w+'px'; $('frame').style.height=h+'px'; zoom=w/720; $('frame').style.setProperty('--z',zoom); sharp=clamp(Math.round(w*(devicePixelRatio||1)/(VW*R)),2,Math.max(2,Math.floor(finest*300/(VW*R)))); cv.width=VW*R*sharp; cv.height=Math.round(cv.width*h/w); scale=cv.width/720;      // every pixel of the world becomes sharp by sharp pixels of the canvas
+  view.cam=camGoal(); if(G.st==='panel'&&mineShape==='plain')drawMap();
 }
 {const[c,g]=mk(144,144,1);for(let y=0;y<144;y++)for(let x=0;x<144;x++){let v=9,e=0;for(const dx of [-144,0,144])for(const dy of [-144,0,144])if((dx<0?x>112:dx>0?x<32:true)&&(dy<0?y>112:dy>0?y<32:true)){const n=noise(x+dx,y+dy,18,7);v=Math.min(v,Math.abs(n-.5));e+=n}px(g,x,y,1,1,v<.012?'#0b060c':e%1>.55?'#1d121e':'#170e18')}   // rock beside the game on wide screens
   $('stage').style.background=`#120a12 url(${c.toDataURL()}) center/576px`}
@@ -353,6 +356,6 @@ function boot(d){
   const old=good(d); if(old)resume(old);else showTitle();
   touchAll(); warm(); hangCloset(); sounds(); fit(); addEventListener('resize',fit); requestAnimationFrame(frame);
 }
-hook=(...a)=>{seeArt(...a);seeTrick(...a);hear(...a);seeUI(...a)};
+hook=(...a)=>{seeArt(...a);seeTrick(...a);hear(...a);if(caved())seeCave(...a);seeUI(...a)};
 document.fonts?.load('40px "Jersey 10"');
 const hot=window.claude?.hot; hot?.snapshot?.(()=>S); hot?.ready?hot.ready(boot):boot(hot?.data??{});

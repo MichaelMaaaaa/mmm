@@ -22,7 +22,7 @@ function lookUp(s,at){                         // at: where it's shown, for the 
   const m=s.match(/^(.+)([.!])$/), w=m&&lookUp(m[1],at); return w&&w!==m[1]?/[。！？…]$/.test(w)?w:w+(m[2]==='!'?'！':'。'):s;
 }
 const lingo=!ZH?s=>s:(s,at='')=>{
-  s=String(s); if(!/[A-Za-z]{2}/.test(s))return s; const id=at+'|'+s; let w=heard.get(id); if(w==null){w=lookUp(s,at);if(heard.size>4000)heard.clear();heard.set(id,w)} return w;
+  s=String(s); if(!/[A-Za-z]{2}|\d m$/.test(s))return s; const id=at+'|'+s; let w=heard.get(id); if(w==null){w=lookUp(s,at);if(heard.size>4000)heard.clear();heard.set(id,w)} return w;
 };
 
 /* ---------- the page: whatever is put on it is turned into Chinese before anyone sees it ---------- */

@@ -7,8 +7,10 @@ const standOn=r=>(r-HH)*U, aimAt=y=>y-(view.H-166)/10;                 // where 
 /* the camera: how close, and which spot is in the middle of the picture (across in art units, down in rows). keys: [moment, close, across, down], with a smooth move from each to the next */
 const keys2=(K,t)=>{let n=0;while(n<K.length-2&&t>=K[n+1][0])n++;const a=K[n],b=K[n+1],u=ease(clamp((t-a[0])/Math.max(1,b[0]-a[0]),0,1));return[a[1]===b[1]?crispZoom(a[1]):lerp(crispZoom(a[1]),crispZoom(b[1]),u),lerp(a[2],b[2],u),lerp(a[3],b[3],u)]};
 const crispZoom=z=>{const s=scale*LP/R;return Math.max(1,Math.round(z*s)/s)}, lens=()=>{const [z,x]=reel.lens;return[z,clamp(x,AW/2/z,AW-AW/2/z),(view.H-166)/2]};          // while it holds still, pixels stay whole
-const onScreen=(x,y)=>{const [z,cx,m]=lens();return[360+(x-cx)*LP*z,m+((y-view.cam)*LP-m)*z]};
+const wideReel=()=>mineShape==='strip';         // the film about Cave-in plays in the long mine, and the camera is the game's own
+const onScreen=(x,y)=>{if(wideReel())return[(x-view.left)*WP,(y-view.cam)*WP];const [z,cx,m]=lens();return[360+(x-cx)*LP*z,m+((y-view.cam)*LP-m)*z]};
 function filmStrip(shake){                     // the world, as close as the camera is
+  if(wideReel()){const j=()=>shake?(Math.random()-.5)*shake*2:0;ctx.drawImage(loC,0,0,loC.w,LOH,j()-onGrid((view.left-leftOf())*WP),j()-onGrid((view.cam-topOf())*WP),loC.w*WP,LOH*WP);return}
   const [z,cx,m]=lens(), k=shake?(Math.random()-.5)*shake*2:0; ctx.drawImage(loC,0,0,AW,LOH,onGrid(360-cx*LP*z+k),onGrid(m+((topOf()-view.cam)*LP-m)*z+k),720*z,LOH*LP*z);
 }
 const gait=x=>'run'+(((Math.floor(Math.abs(x)/U*9.7)%8)+8)%8);         // legs that move with the ground
@@ -37,15 +39,16 @@ function clockAt(g,x,y,t,cracks){
 const SCREENS=['title','panel','over','manual','paused'];
 function playReel(id,then){
   if(id==='escape')takeRuns(); const film=FILMS[id], open=SCREENS.filter(n=>!$(n).hidden); for(const n of open)$(n).hidden=true;
-  reel={id,film,then,open,t:0,k:0,said:0,idle:0,clock:0,quick:false,was:{G:{...G},cam:view.cam},gate:0,swirl:1,day:.3,cam:0,lens:[1,AW/2],cut:-99,full:false,big:[],food:[],fx:{get day(){return reel.day},lamps:o=>film.lamps?.(o,reel.t),glow:g=>film.glow?.(g,reel.t)}};
+  const shape=mineShape, left=view.left; reshape(film.strip?'strip':'plain');
+  reel={id,film,then,open,t:0,k:0,said:0,idle:0,clock:0,quick:false,was:{G:{...G},S:{...S},ALL,shape,left,cam:view.cam},gate:0,swirl:1,day:.3,cam:0,lens:[1,AW/2],cut:-99,full:false,big:[],food:[],fx:film.fx?film.fx():{get day(){return reel.day},lamps:o=>film.lamps?.(o,reel.t),glow:g=>film.glow?.(g,reel.t)}};
   Object.assign(G,{st:'story',grid:film.mine(),dmg:new Float32Array(COLS*ROWS),rival:null,hunt:[],bats:[],drips:[],bombs:[],bot:null,army:null,opens:[],lava:null,moved:null,twist:'',t:0,
     you:{x:4.5,y:TOP-HH,vx:0,vy:0,f:1,ground:true,coyote:0,walk:0,aim:[1,0],tgt:-1,swing:0,nag:-99,eek:-99}});
-  falls=[]; bubble=null; confetti=[]; wipe=0; view.streak=view.edge=0; sweep(); letGo(); touchAll(); film.play(0); focus(0); view.cam=reel.cam; id==='chase'?ac&&eject(.6):rest();
+  falls=[]; bubble=null; confetti=[]; wipe=0; view.streak=view.edge=0; sweep(); letGo(); touchAll(); film.play(0); focus(0); view.cam=reel.cam; id==='chase'||film.strip?ac&&eject(.6):rest();
 }
 const sweep=()=>{bits=[];pops=[];waves=[];flares=[];rifts=[];view.shake=0}, sceneEnd=()=>{const L=reel.film.lines;return reel.k+1<L.length?L[reel.k+1][0]:reel.film.end};
 const chime=(k,n)=>{if(!reel.quick)hear('tale',k,n)};       // a sound, unless we're only catching up
 function endReel(){
-  const {was,then,open}=reel; reel=null; for(const k in G)if(!(k in was.G))delete G[k]; Object.assign(G,was.G); sweep(); view.cam=was.cam; touchAll(); for(const n of open)$(n).hidden=false; rest(); then();
+  const {was,then,open}=reel; reel=null; for(const k in G)if(!(k in was.G))delete G[k]; Object.assign(G,was.G); for(const k in S)delete S[k]; Object.assign(S,was.S); ALL=was.ALL; reshape(was.shape); view.left=was.left; sweep(); view.cam=was.cam; touchAll(); for(const n of open)$(n).hidden=false; rest(); then();
 }
 function step3(){const t=++reel.t;reel.film.play(t);for(const f of reel.food)f.t++}
 function reelTick(){                           // a scene plays to its end and then waits
@@ -55,10 +58,10 @@ function reelTick(){                           // a scene plays to its end and t
 const spelled=()=>reel.said*1.3>=reel.film.lines[reel.k][1].length;
 function tapReel(x,y){                         // a tap shows the whole sentence first, and then goes on. The corner skips the rest
   if(!reel||reel.clock<24)return; if(x>470&&y<110){endReel();return} if(reel.ask&&x<470&&y>view.H-88){skipFilm(reel.id,!skipReels.has(reel.id));return} if(!spelled()){reel.said=999;return}
-  const end=sceneEnd(); reel.quick=true; while(reel.t<end-1)step3(); reel.quick=false; sweep(); if(reel.k+1>=reel.film.lines.length){endReel();return}
+  const end=sceneEnd(), loud=hook; reel.quick=true; if(reel.film.strip)hook=()=>{}; while(reel.t<end-1)step3(); hook=loud; reel.quick=false; if(reel.film.strip){view.left=leftGoal();moveWindow()} sweep(); if(reel.k+1>=reel.film.lines.length){endReel();return}
   reel.k++; reel.said=reel.idle=0; step3(); focus(reel.t); view.cam=reel.cam;
 }
-function focus(t){const [z,x,y]=reel.film.lens(t);reel.lens=[z,x];reel.cam=aimAt(y*U)}
+function focus(t){if(wideReel()){const v=view.H/(U*WP),y=clamp(G.you.y-v*.4,-2.2,ROWS-v+6)*U;reel.lens=[1,VW/2];reel.cam=reel.t<2||reel.cut===reel.t?y:reel.cam+(y-reel.cam)*.14;return}const [z,x,y]=reel.film.lens(t);reel.lens=[z,x];reel.cam=aimAt(y*U)}
 /* before every game of a mode comes its film, unless you ticked the box to skip it from now on. "Try again" goes straight back into the game */
 const skipReels=new Set(); try{for(const m of JSON.parse(localStorage.getItem('ten-second-mine-skip'))||[])skipReels.add(m)}catch{}
 const skipFilm=(m,on)=>{on?skipReels.add(m):skipReels.delete(m);try{localStorage.setItem('ten-second-mine-skip',JSON.stringify([...skipReels]))}catch{}};
@@ -206,6 +209,30 @@ const FILMS={
     spot(who,t){if(reel.full)return[null,360+Math.sin(view.clock*.05)*90,view.H*.43-60+Math.cos(view.clock*.04)*60];const m=this.maw(t);if(who==='maw')return m&&[m.x+30,m.y+16];const o=this.where(t);return[o.x,o.y]}
   },
   /* you robbed yourself once too often */
+  /* the whole mine comes down. This one is played by the real rules, in a mine made for it */
+  cave:{
+    strip:true, fx:()=>FX.cavein, end:930, lines:[[0,'You yelled \u201cMine!\u201d one time too many.'],[176,'Now the whole mine comes down. Run!'],[486,'Next time, past you runs ahead and digs the way.'],[790,'But it takes the ore. Follow it, or dig your own way?']],
+    says:[[46,112,'you','Mine!'],[126,172,'you','Uh-oh.'],[494,560,'ghost','This way!'],[700,752,'ghost','Mine!']],
+    mutter:(k,n)=>k===0?n%170>30&&n%170<110?['you','Oops.',1]:null:k===2?n%200>40&&n%200<120?['ghost','Hurry up!',1]:null:k===3?n%200>40&&n%200<130?['you','Wait for me!',1]:null:null,
+    ROWS3:['#########################################################################','#########################################################################','###########################......#########################################','##########################........############....#########ii#############','..........####............####....####........c....##.........###########','..........###i...........#####..#####........###...##..........######....','..........###...####ii#######....###i###############i..####..........#...','..........####..###############......##########c####..######.........#...','############################ii#######..........######.#########..#########','#########################################ii#########################ii####','##########################################################################','##########################################################################','##########################################################################','##########################################################################','##########################################################################','##########################################################################'],
+    mine(){const m=[...stripMine(77)];for(let r=CAVEIN.top;r<=CAVEIN.low;r++)for(let c=0;c<110;c++){const k=(this.ROWS3[r-CAVEIN.top-4]||'')[c]||'#';m[r*COLS+c]=k==='#'?(r+Math.sin(c*.2)<8?'d':r+Math.sin(c*.13)<14?'s':'h'):k}return m},
+    scene(best){                               // the mine as it was, with or without past you in it
+      Object.assign(S,NEW(),{mode:'cave',mine:{...MINE,lava:0,drips:0,bats:0,chest:0},lvl:3,loop:best?2:1}); ALL=this.mine().join(''); S.best=best; fresh(); headStart(); if(best)trail(true); G.st='run'; G.front=-3; G.t=best?CAVEIN.wait:0; newWindow(); reel.cut=reel.t;
+    },
+    rehearse(){                                // the run that past you will repeat: the same player, without any rocks
+      const loud=hook; hook=()=>{}; this.scene(null); for(let n=0;n<1300;n++){Object.assign(inp,{mx:1,my:0,jump:false,dig:false,px:null});selfDig(1,0);G.front=-99;caveTick()} hook=loud; return G.run;
+    },
+    play(t){
+      Object.assign(inp,{mx:0,my:0,jump:false,dig:false,px:null}); if(t===0){this.first=this.rehearse();this.scene(null)} if(t===176){const f=G.front;this.scene(null);reel.cut=-99;G.front=f;G.t=CAVEIN.wait} if(t===486){this.scene(this.first);chime('back')}
+      const p=G.you;
+      if(t<176){if(t===44){inp.jump=true;chime('mine')} if(t===112){hook('falling');view.note=null} if(t>112)G.front=lerp(-3,-.9,part(t,112,176)); step(); return}
+      const q=ghostPos(); if(!q||p.x<q.x/U-1.7){inp.mx=1;selfDig(1,0)} G.front=clamp(G.front,p.x-3.9,p.x-2.4); caveTick(); if(G.st!=='run')G.st='run';
+    },
+    act(g){const r=reel;reel=null;try{drawGhost(g);drawYou(g)}finally{reel=r}},
+    over(t){if(t>=176)text(`${G.far} m`,360,200,104,GOLD)},
+    where(){return{x:G.you.x*U,y:G.you.y*U}},
+    spot(who){const q=ghostPos();return who==='you'?[G.you.x*U,G.you.y*U]:q&&[q.x,q.y]}
+  },
   chase:{
     end:780, lines:[[0,'Back in the old mine, you steal from yourself again.'],[152,'Your past selves have had enough.'],[262,'Now they all want it back.'],[600,'One touch and it\u2019s over. So run!']],
     says:[[82,138,'you','Mine!'],[96,146,'mad0','Hey!'],[166,222,'mad0','THIEF!'],[232,256,'you','Uh-oh.'],[572,598,'you','Um... hi?'],[668,716,'mad1','Mine!'],[718,764,'mad3','Mine!']], GO:262, GAPS:[24,35,46,58,71], HIT:620,

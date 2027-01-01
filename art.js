@@ -5,22 +5,26 @@
    and higher each time, back to the far wall. That's all the depth there is: the rules stay flat. Text goes on top at full resolution. */
 
 /* ---------- the rock: a pattern for every kind, worked out once, one block at a time ---------- */
-const PB=U*R, MW=AW*R, MH=ROWS*PB, FULL=0xff000000, pack=c=>(FULL|(c[2]&255)<<16|(c[1]&255)<<8|c[0]&255)>>>0;      // real pixels in a block, across the mine and down it
+/* PW is how many columns are painted at a time, starting at BASE. In the normal mine that's all of it. WP is screen units per art unit of the world */
+let PW=COLS, BASE=0, CA=0, CB=COLS-1, WP=LP;
+const PB=U*R, FULL=0xff000000, pack=c=>(FULL|(c[2]&255)<<16|(c[1]&255)<<8|c[0]&255)>>>0;      // real pixels in a block
+let MW=PW*PB, MH=ROWS*PB;                     // and across what's painted, and down it
 const OUT={d:hex('#26101a'),s:hex('#121020'),h:hex('#0a0818'),b:hex('#040308')};
 const LEVELS=5, lutOf=(rm,k=1,add=[0,0,0])=>Uint32Array.from({length:LEVELS+1},(_,i)=>{const t=i/LEVELS*(rm.length-1),a=Math.min(rm.length-2,Math.floor(t));return pack(mix(rm[a],rm[a+1],t-a).map((v,j)=>clamp(v*k+add[j],0,255)))});
 const LUT={}, TINT={}, SIDE={}, DEEPER={}, tintOf={d:[1.04,[4,6,-6]],s:[1.02,[10,2,-9]],h:[1,[-8,6,8]],b:[1,[0,0,6]]}; for(const m in tintOf)TINT[m]=lutOf(RAMP[m],...tintOf[m]);          // some stones have a slightly different tint
 const EDGES={}; for(const m in OUT)EDGES[m]=[pack(OUT[m]),pack(mix(OUT[m],RAMP[m][1],.62))];
  for(const m of 'dshbgw'){LUT[m]=lutOf(RAMP[m]);SIDE[m]=lutOf(RAMP[m],.94,[4,2,6]);DEEPER[m]=lutOf(RAMP[m],.6,[4,2,14])}
-const CUT={d:[11,1.2,1,4],s:[10.6,1.24,.92,11],h:[13.4,1.2,1,21],b:[18,1.3,.8,31]}, GRAIN={};              // how big the stones are, how wide and how tall, and a seed
+const CUT={d:[11,1.2,1,4],s:[10.6,1.24,.92,11],h:[13.4,1.2,1,21],b:[18,1.3,.8,31]}; let GRAIN={};              // how big the stones are, how wide and how tall, and a seed
 function grainOf(m){
   if(GRAIN[m])return GRAIN[m]; const [size,wx,wy,seed]=CUT[m], cw=size*wx, ch=size*wy, nx=Math.ceil(AW/cw)+3, ny=Math.ceil((ROWS+6)*U/ch)+3, n=nx*ny, f=()=>new Float32Array(n);
-  const g={cw,ch,nx,x:f(),y:f(),id:f(),tx:f(),ty:f(),v:new Uint8Array(MW*(MH+PB*6)),e:new Uint8Array(MW*(MH+PB*6)),done:new Uint8Array(COLS*(ROWS+6))};
+  const g={cw,ch,nx,x:f(),y:f(),id:f(),tx:f(),ty:f(),v:new Uint8Array(MW*(MH+PB*6)),e:new Uint8Array(MW*(MH+PB*6)),done:new Uint16Array(PW*(ROWS+6))};
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i,a=hash(i,j,seed+91)*TAU,l=hash(i,j,seed+92);g.x[q]=(i-1+.14+.72*hash(i,j,seed))*cw;g.y[q]=(j-1+.14+.72*hash(i,j,seed+50))*ch;g.id[q]=hash(i,j,seed+90);g.tx[q]=Math.cos(a)*l;g.ty[q]=Math.sin(a)*l}
   return GRAIN[m]=g;
 }
 const dent=(x,y)=>haze(x*.19+3,y*.24)*.62+haze(x*.5+60,y*.56+9)*.38, [LITX,LITY]=(l=>[SUNDIR[0]/l,SUNDIR[1]/l])(Math.hypot(SUNDIR[0],SUNDIR[1]));          // which way the light comes from, on the picture
-function rockTile(m,c,r){                         // the pattern in one block: v is the tone, 0 to 5, and e how far from a crack
-  const g=grainOf(m), i0=r*COLS+c; if(g.done[i0])return g; g.done[i0]=1; const {cw,ch,nx,x:X,y:Y}=g, sq=cw/ch;
+function rockTile(m,c,r){const W9=MW, P9=PW;         // fixed copies: these loops run thousands of times for every picture
+ // the pattern in one block: v is the tone, 0 to 5, and e how far from a crack
+  const g=grainOf(m), i0=r*P9+c%P9, x9=c%P9*PB; if(g.done[i0]===c+1)return g; g.done[i0]=c+1; const {cw,ch,nx,x:X,y:Y}=g, sq=cw/ch;
   for(let y=0;y<PB;y++){
     const wy=r*U+(y+.5)/R, b=Math.floor(wy/ch)+1; for(let x=0;x<PB;x++){
       const wx=c*U+(x+.5)/R, a=Math.floor(wx/cw)+1; let d1=1e9, d2=1e9, p=0, q=0;
@@ -38,7 +42,7 @@ function rockTile(m,c,r){                         // the pattern in one block: v
         const u=dx/cw*2, w=dy/ch*2, k=u*(LITX+g.tx[p]*.55)+w*(LITY+g.ty[p]*.55), k2=u*(LITX-g.ty[p]*.8)+w*(LITY+g.tx[p]*.8); v=k>.2?4:k<-.24||k2<-.5?2:3; if(Math.abs(k-.2)<.045&&k2>-.3)v=5;
         if(e<.5)v=m==='b'?0:1;else if(e<1){if(lit<-.3)v=Math.min(v,2);else if(lit>.55&&v===3)v=4} if(m==='h'&&hash((wx*R)|0,(wy*R)|0,5)>.9985)v=5; if(m==='b')v=Math.max(0,v-1);
       }
-      const i=(r*PB+y)*MW+c*PB+x; g.v[i]=v; g.e[i]=Math.min(127,e*25)|(m!=='d'&&g.tx[p]*g.tx[p]>.3?128:0);
+      const i=(r*PB+y)*W9+x9+x; g.v[i]=v; g.e[i]=Math.min(127,e*25)|(m!=='d'&&g.tx[p]*g.tx[p]>.3?128:0);
     }
   }
   return g;
@@ -46,8 +50,8 @@ function rockTile(m,c,r){                         // the pattern in one block: v
 
 /* ---------- the land: painted once, then again only where something changes ---------- */
 const EDGE2=5;                                 // the outlines behind the front reach this far past the sides of the mine
-const sheets=()=>({land:mk(AW,ROWS*U),rim:mk(AW+EDGE2*2,ROWS*U),far:mk(AW+EDGE2*2,ROWS*U),dusk:mk(AW,ROWS*U),glow:mk(AW,ROWS*U),sig:[]});
-let now=sheets(), soon=null, nextOf=''; const nextDirty=new Set(), dirty=new Set(), RAIL=new Set(HALLS.flatMap(([r,a,b])=>Array.from({length:b-a+1},(_,n)=>(r+1)*COLS+a+n)));
+const sheets=()=>({land:mk(PW*U,ROWS*U),rim:mk(PW*U+EDGE2*2,ROWS*U),far:mk(PW*U+EDGE2*2,ROWS*U),dusk:mk(PW*U,ROWS*U),glow:mk(PW*U,ROWS*U),sig:[]});
+let now=sheets(), soon=null, nextOf=''; const nextDirty=new Set(), dirty=new Set(); let RAIL=new Set(HALLS.flatMap(([r,a,b])=>Array.from({length:b-a+1},(_,n)=>(r+1)*COLS+a+n)));
 const isOpen=(c,r,grid=G.grid)=>{if(c<0||c>=COLS||r>=ROWS)return false;if(r<0)return true;const k=grid[r*COLS+c];return k==='.'||k==='w'||k==='t'||k==='q'||k==='l'};
 const baseOf=(k,r)=>k==='i'||k==='c'||k==='k'?(r<26?'s':'h'):k;
 /* ore, ready to be set into a block: three shapes of each, bright, or dull while your pickaxe is too weak for it */
@@ -62,25 +66,25 @@ const VEINS=new Map(), veinOf=(k,n,flip,dull,bare)=>{
 };
 const tileImg=now.land[1].createImageData(PB,PB), tile32=new Uint32Array(tileImg.data.buffer), rimImg=now.land[1].createImageData(PB,PB), rim32=new Uint32Array(rimImg.data.buffer), farImg=now.land[1].createImageData(PB,PB), far32=new Uint32Array(farImg.data.buffer), duskImg=now.dusk[1].createImageData(PB,PB), sideImg=now.land[1].createImageData(EDGE2*R,PB), side32=new Uint32Array(sideImg.data.buffer);
 function paint(c,r,grid=G.grid,sh=now){
-  const at=r*COLS+c, k0=grid[at], k=grid===G.grid&&hiddenAt(at,k0)?baseOf(k0,r):k0, open=(a,b)=>isOpen(a,b,grid), here=open(c,r), ore='ick'.includes(k), dull=ore&&!reel&&locked(k);
+  if(c<BASE||c>=BASE+PW)return; const at=r*COLS+c, k0=grid[at], k=grid===G.grid&&hiddenAt(at,k0)?baseOf(k0,r):k0, open=(a,b)=>isOpen(a,b,grid), here=open(c,r), ore='ick'.includes(k), dull=ore&&!reel&&locked(k);
   let sig=k+(dull?1:0); for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){if(!x&&!y)continue;const a=c+x,b=r+y;sig+=a<0||a>=COLS||b>=ROWS?'x':open(a,b)?'.':b<TOP?'.':baseOf(grid[b*COLS+a],b)} if(sh.sig[at]===sig)return; sh.sig[at]=sig;       // nothing about it has changed
-  const X=c*PB, Y=r*PB, land=sh.land[1], rim=sh.rim[1], far=sh.far[1], shine=sh.glow[1]; if(r<TOP){return}
+  const X=(c-BASE)*PB, Y=r*PB, XU=(c-BASE)*U, X9=c%PW*PB, W9=MW, land=sh.land[1], rim=sh.rim[1], far=sh.far[1], shine=sh.glow[1]; if(r<TOP){return}
   const oU=open(c,r-1), oD=open(c,r+1), oL=open(c-1,r), oR=open(c+1,r), edge=c===0?-1:c===COLS-1?1:0;
-  tile32.fill(0); rim32.fill(0); far32.fill(0); shine.clearRect(c*U,r*U,U,U);
+  tile32.fill(0); rim32.fill(0); far32.fill(0); shine.clearRect(XU,r*U,U,U);
   if(edge){                                    // the mine ends here, and its last wall has a side too
-    side32.fill(0); if(here)for(let y=0;y<PB;y++){const m=r<14?'d':r<26?'s':'h',v=.36+(haze(9,(r*U+y/R)*1.4)-.5)*.3;for(let x=0;x<EDGE2*R;x++)side32[y*EDGE2*R+x]=SIDE[m][v>.42?2:1]} for(const g of [rim,far])g.putImageData(sideImg,edge<0?0:(AW+EDGE2)*R,Y);
+    side32.fill(0); if(here)for(let y=0;y<PB;y++){const m=r<14?'d':r<26?'s':'h',v=.36+(haze(9,(r*U+y/R)*1.4)-.5)*.3;for(let x=0;x<EDGE2*R;x++)side32[y*EDGE2*R+x]=SIDE[m][v>.42?2:1]} for(const g of [rim,far])g.putImageData(sideImg,edge<0?0:X+PB+EDGE2*R,Y);
   }
   if(here){                                    // dug out: only the dusk on the wall behind it
     const D=duskImg.data; D.fill(0); const uL=!open(c-1,r-1), uR=!open(c+1,r-1);
     for(let y2=0;y2<PB;y2++)for(let x2=0;x2<PB;x2++){const x=(x2+.5)/R-.5,y=(y2+.5)/R-.5;let s=0;if(!oU)s=Math.max(s,(15-y)*.062);if(!oL)s=Math.max(s,(10-x)*.066);if(!oR)s=Math.max(s,(x-11)*.075);if(!oD)s=Math.max(s,(y-9.5)*.085);if(oU&&oL&&uL)s=Math.max(s,(11-Math.hypot(x,y*.8))*.06);if(oU&&oR&&uR)s=Math.max(s,(8-Math.hypot(15-x,y*.8))*.06);const i=(y2*PB+x2)*4;D[i]=7;D[i+1]=3;D[i+2]=16;D[i+3]=[0,64,112,158,196][clamp(Math.round(s*5.2+(SIMPLE?0:dither(x2,y2)*.7)),0,4)]}
     sh.dusk[1].putImageData(duskImg,X,Y); land.putImageData(tileImg,X,Y); rim.putImageData(rimImg,X+EDGE2*R,Y); far.putImageData(farImg,X+EDGE2*R,Y); return;
   }
-  sh.dusk[1].clearRect(c*U,r*U,U,U);
+  sh.dusk[1].clearRect(XU,r*U,U,U);
   const m0=baseOf(k,r), RANK='dshb', near=(a,b)=>a<0||a>=COLS||b<TOP||b>=ROWS||open(a,b)?null:baseOf(grid[b*COLS+a],b), mU=near(c,r-1), mD=near(c,r+1), mL=near(c-1,r), mR=near(c+1,r);
   const rail=oU&&RAIL.has((r-1)*COLS+c), grass=r===TOP&&oU, bare=oU||oD||oL||oR, seam=(mU&&mU!==m0)||(mD&&mD!==m0)||(mL&&mL!==m0)||(mR&&mR!==m0), Gm={}; const pat=m=>Gm[m]||(Gm[m]=rockTile(m,c,r)); let cur=pat(m0);
   const RR=3.6;
   for(let y=0;y<PB;y++)for(let x=0;x<PB;x++){
-    const lx=(x+.5)/R, ly=(y+.5)/R, wx=c*U+lx, wy=r*U+ly, i=y*PB+x, w=(Y+y)*MW+X+x; let m=m0, soft=0, mg=0;
+    const lx=(x+.5)/R, ly=(y+.5)/R, wx=c*U+lx, wy=r*U+ly, i=y*PB+x, w=(Y+y)*W9+X9+x; let m=m0, soft=0, mg=0;
     if(seam){                                  // layers meet in an uneven line
       soft=.9+haze(wx*.34+m0.charCodeAt(0),wy*.34)*3.9+(haze(wx*1.2,wy*1.2)-.5)*1.1; mg=9;
       for(const [q,d] of [[mU,ly],[mD,U-ly],[mL,lx],[mR,U-lx]])if(q&&q!==m0){if(RANK.indexOf(q)<RANK.indexOf(m0)){if(d<soft)m=q;mg=Math.min(mg,Math.abs(d-soft))}}
@@ -112,19 +116,20 @@ function paint(c,r,grid=G.grid,sh=now){
     tile32[i]=tones2[m][clamp(v,0,5)];
   }
   land.putImageData(tileImg,X,Y); rim.putImageData(rimImg,X+EDGE2*R,Y); far.putImageData(farImg,X+EDGE2*R,Y);
-  if(!ore)return; const n=hash(c,r,41)*3|0, flip=hash(c,r,42)<.5; land.drawImage(veinOf(k,n,flip,dull),c*U,r*U); if(k==='c'&&!dull)shine.drawImage(veinOf(k,n,flip,false,true),c*U,r*U);
+  if(!ore)return; const n=hash(c,r,41)*3|0, flip=hash(c,r,42)<.5; land.drawImage(veinOf(k,n,flip,dull),XU,r*U); if(k==='c'&&!dull)shine.drawImage(veinOf(k,n,flip,false,true),XU,r*U);
 }
 const touch=i=>{const c=i%COLS, r=i/COLS|0;for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(x>=0&&x<COLS&&y>=0&&y<ROWS)dirty.add(y*COLS+x)};
-const touchAll=()=>{for(let i=0;i<ALL.length;i++)dirty.add(i)};
+const touchAll=()=>{for(let r=0;r<ROWS;r++)for(let c=BASE;c<Math.min(COLS,BASE+PW);c++)dirty.add(r*COLS+c)};
 function flush(all=false){                     // what's on screen right away
-  const a=Math.floor(view.cam/U)-1, b=a+view.H/80+3, need=all?ROWS*U:Math.min(ROWS*U,(b+1)*U);
-  for(const i of dirty){const r=i/COLS|0;if(!all&&(r<a||r>b))continue;paint(i%COLS,r);dirty.delete(i)} while(wallAt<need)paintWall(wallAt+8); if(all)while(todo.length)todo.shift()();
+  const a=Math.floor(view.cam/U)-1, b=a+view.H/(U*WP)+3, need=all?ROWS*U:Math.min(ROWS*U,(b+1)*U);
+  const c0=Math.floor(view.left/U)-1, c1=c0+VW/U+3; for(const i of dirty){const r=i/COLS|0,c=i%COLS;if(!all&&(r<a||r>b||c<c0||c>c1))continue;paint(c,r);dirty.delete(i)} while(wallAt<need)paintWall(wallAt+8); if(mineShape==='strip')wallTo(all?1e9:view.left-BASE*U+VW+WM*2+24); if(all)while(todo.length)todo.shift()();
   if(G.ahead&&nextOf!==G.ahead){nextOf=G.ahead;soon=soon||sheets();for(let i=0;i<ALL.length;i++)nextDirty.add(i)}
 }
 function chores(ms,sewToo){                    // everything else a little at a time, so nothing stutters. Returns whether anything is left
   const t0=performance.now(), late=()=>performance.now()-t0>ms;
   for(const i of dirty){if(late())return true;paint(i%COLS,i/COLS|0);dirty.delete(i)}
   for(const i of nextDirty){if(late())return true;paint(i%COLS,i/COLS|0,nextOf,soon);nextDirty.delete(i)}
+  if(mineShape==='strip')while(wallLeft()){if(late())return true;wallTo(wallDone+16)}
   while(wallAt<ROWS*U){if(late())return true;paintWall(wallAt+4)} while(todo.length){if(late())return true;todo.shift()()} if(sewToo&&view.clock%2===0&&!stitch())return false; return true;
 }
 function turnPage(){                           // the next map is ready: swap it in
@@ -133,7 +138,7 @@ function turnPage(){                           // the next map is ready: swap it
 
 /* ---------- the back wall: roots, bones and old planks, softer than the front because it's further away ---------- */
 function line(g,x,y,x1,y1,c,w=1){const n=Math.ceil(Math.max(Math.abs(x1-x),Math.abs(y1-y))*2)||1;for(let i=0;i<=n;i++)fx(g,lerp(x,x1,i/n),lerp(y,y1,i/n),w,w,c)}
-const WM=8, WR=R, [wallC,wallX]=mk(AW+WM*2,ROWS*U,WR); let wallAt=TOP*U;                       // a little wider than the mine, for when you look at it from the side
+const WM=8, WR=R; let [wallC,wallX]=mk(AW+WM*2,ROWS*U,WR), wallAt=TOP*U;                       // a little wider than the mine, for when you look at it from the side
 const wallLut={d:ramp('#170c16 #261520 #35202b #4a2f38').map(pack),s:ramp('#100f1c #1c1b2e #2a2941 #3b3a58').map(pack),h:ramp('#0d0b1e #181534 #241f4b #342d66').map(pack)};
 function paintWall(to){
   const from=wallAt; wallAt=Math.min(to,ROWS*U); const W=(AW+WM*2)*WR, H=(wallAt-from)*WR, img=wallX.createImageData(W,H), D=new Uint32Array(img.data.buffer), [lx,ly,lz]=SUNDIR;
@@ -232,7 +237,7 @@ function swirl(g,x,y,time,size=1){
 }
 
 /* ---------- small things: chips, dust, leaves, loot ---------- */
-const view={H:1280,cam:-38,eye:AW/2,quick:0,shake:0,clock:0,squash:0,flash:0,flip:0,mood:0,bump:0,gbump:0,streak:0,edge:0,edgeC:'',show:0,gift:0,pieces:[],fx:1,fy:1};
+const view={H:1280,cam:-38,left:0,eye:AW/2,quick:0,shake:0,clock:0,squash:0,flash:0,flip:0,mood:0,bump:0,gbump:0,streak:0,edge:0,edgeC:'',show:0,gift:0,pieces:[],fx:1,fy:1};
 let bits=[], pops=[], falls=[], bubble=null, waves=[], flares=[], rifts=[];
 const mid=i=>[(i%COLS+.5)*U,((i/COLS|0)+.5)*U], rnd1=n=>(Math.random()-.5)*2*n;
 const bit=(x,y,vx,vy,l,c,s=1,kind='',more={})=>{if(bits.length<300)bits.push({x,y,vx,vy,l,L:l,c,s,kind,...more})};
@@ -249,7 +254,7 @@ const pieceAt=j=>{const a=Math.PI/2+PLACE.indexOf(j)*TAU/10;return[GATE[0]+Math.
 const pop=(i,s,c,size=44,l=52)=>{s=lingo(s,'c');const[x,y]=typeof i==='number'?mid(i):i;for(const p of pops)if(Math.abs(p.y-y)<9&&p.l>p.L-18)p.y-=10;pops.push({x,y:y-4,s,c,l,L:l,size})};
 const say=(s,l=55,sure=false)=>{if(sure||!bubble||bubble.l<12)bubble={s,l,L:l}};
 const ghostPos=()=>{if(G.st==='title'||G.st==='escape')return G.st==='title'||G.rival?{x:(G.st==='title'?6.15:6.3)*U,y:(TOP-HH)*U,n:0}:null;const r=G.rival;if(!r)return null;const n=Math.min(ghostAt(),r.x.length-1);return{x:r.x[n]*U,y:r.y[n]*U,n}};
-const SAY={taken:['Mine!','Too slow!','Got it!','Ha!','Yoink!'],hey:['Hey!','That was mine!','Thief!','No fair!','Give it back!'],lead:['Keep up!','Catch me!','Easy!'],behind:['Wait, what?','No way!','Come on!'],
+const SAY={guide:['This way!','Follow me!','Come on!'],stuck:['This is where I got stuck!','Uh-oh!','Go on without me!'],taken:['Mine!','Too slow!','Got it!','Ha!','Yoink!'],hey:['Hey!','That was mine!','Thief!','No fair!','Give it back!'],lead:['Keep up!','Catch me!','Easy!'],behind:['Wait, what?','No way!','Come on!'],
   hello:['Race you!'],ready:['Again?','Ready?','Race you!','Let\u2019s go!'],lost:['Aww!','Nooo!','Next time!'],won:['I win!','Woohoo!','Too easy!'],burn:['Hot hot!','My ore!','Eek!'],bye:['See you in 10 seconds!']};
 /* soft round spots of any colour, for smoke, glow and fire */
 const SOFT=new Map(), softOf=c=>{let k=SOFT.get(c);if(!k){const[q,g]=mk(16,16),m=/rgba?\(([^)]+)\)/.exec(c),v=m?m[1].split(',').map(Number).slice(0,3):hex(c);for(const [r,a] of [[8,.2],[5.4,.3],[3,.5]])disc(g,8,8,r,rgb(v,a));SOFT.set(c,k=q)}return k};
@@ -315,7 +320,7 @@ function seeArt(name,a,b,c,d,e,f){
   else if(name==='nowarp')pop([p.x*U,p.y*U-14],'Too hot down there','#ffab9c',38);
   else if(name==='flip'){view.flip=26;view.edge=36;view.edgeC=a>0?'gold':'ice';if(Math.random()<.45)say(any(a<0?SAY.lead:SAY.behind))}
   else if(name==='start'){G.run.skin=wear;if(arcade()&&S.loop>1){if(S.mode==='endless')turnPage();else touchAll();view.cam=camGoal();view.quick=20}bubble=null;view.gift=view.show=0;view.pieces=[];wave(p.x*U,(p.y+HH)*U,'#fff6e6',18,14);puff(p.x*U,(p.y+HH)*U,6)}
-  else if(name==='ready'){touchAll();bits=[];pops=[];falls=[];waves=[];flares=[];rifts=[];view.edge=0;view.show=view.gift?110:0;bubble=null;view.cam=camGoal();view.mood=0;view.streak=0;if(G.rival&&SKINS[G.rival.skin]&&G.rival.skin!==wear&&!FIGS.has(G.rival.skin+'ghostrun000'))sewing.unshift(...outfit('ghost',G.rival.skin)); if(G.twist){const k=G.twist;todo.unshift(()=>emblem(k))} if(G.twist==='thief')sewing.unshift(...outfit('thief',wear)); if(G.rival)say(any(S.loop===2?SAY.hello:SAY.ready),200,true)}
+  else if(name==='ready'){if(mineShape==='strip')newWindow();else touchAll();bits=[];pops=[];falls=[];waves=[];flares=[];rifts=[];view.edge=0;view.show=view.gift?110:0;bubble=null;view.cam=camGoal();view.mood=0;view.streak=0;if(G.rival&&SKINS[G.rival.skin]&&G.rival.skin!==wear&&!FIGS.has(G.rival.skin+'ghostrun000'))sewing.unshift(...outfit('ghost',G.rival.skin)); if(G.twist){const k=G.twist;todo.unshift(()=>emblem(k))} if(G.twist==='thief')sewing.unshift(...outfit('thief',wear)); if(G.rival)say(any(caved()?SAY.guide:S.loop===2?SAY.hello:SAY.ready),200,true)}
   else if(name==='finish'){view.shake=a.win?3:5;view.flash=0;view.edge=0;if(a.win){wave(p.x*U,p.y*U,'#ffe07a',70,34);wave(p.x*U,p.y*U,'#ffffff',44,24);flare(p.x*U,p.y*U,[1,.9,.6],1.6,40)}if(!a.first)say(any(a.win?SAY.lost:SAY.won),80,true);if(a.win)stars(p.x*U,p.y*U,40,'#ffe07a',3)}
   else if(name==='rewind'){view.flash=.2;bubble=null;falls=[]}
   else if(name==='panel'){touchAll();view.cam=camGoal();bits=[];pops=[]}
@@ -324,10 +329,10 @@ function seeArt(name,a,b,c,d,e,f){
 }
 
 /* ---------- once per step ---------- */
-const camGoal=()=>{if(reel)return reel.cam;const v=view.H/80;if(lesson&&inStep('hands'))return TOP*U-view.H/LP*.7;if(G.st==='title')return TOP*U-view.H/LP*.63;return clamp(G.you.y-v*.42+(G.st==='run'?clamp(G.you.vy*.05,-1,1):0),-2.4,ROWS-v+5)*U};           // a little past the bottom, so you're never under your thumbs
+const camGoal=()=>{if(reel)return reel.cam;const v=view.H/(U*WP);if(lesson&&inStep('hands'))return TOP*U-view.H/WP*.7;if(G.st==='title')return TOP*U-view.H/WP*.63;return clamp(G.you.y-v*.42+(G.st==='run'?clamp(G.you.vy*.05,-1,1):0),-2.4,ROWS-v+5)*U};           // a little past the bottom, so you're never under your thumbs
 function artTick(){
   view.clock++; for(const k of ['squash','mood','flip','bump','gbump','edge','show'])view[k]=k==='squash'?view[k]*.8:Math.max(0,view[k]-1);
-  view.shake*=.86; view.flash*=.86; view.cam+=(camGoal()-view.cam)*(G.st==='rewind'||view.quick-->0?.45:.16);
+  if(mineShape==='strip')followLeft(); view.shake*=.86; view.flash*=.86; view.cam+=(camGoal()-view.cam)*(G.st==='rewind'||view.quick-->0?.45:.16);
   const y=G.you, g=ghostPos(); if(bubble&&--bubble.l<=0)bubble=null; if(G.st==='escape'&&G.hold===140&&G.rival)say(any(SAY.bye),150,true);
   trickTick();
   for(const b of bits){
@@ -352,61 +357,64 @@ function artTick(){
     if(view.pieces.length&&view.clock%14===0){const[x,yy]=pieceAt(view.pieces.shift());wave(x,yy,'#7df0dc',26,30);flare(x,yy,[.5,1,.95],1.2,40,6);stars(x,yy,20,'#d9fffb',1.8)}
   }
   if(G.st==='run'&&view.streak>1&&view.clock%3===0)bit(y.x*U+rnd1(6),y.y*U+5,rnd1(.2),-.5,20,'#ffd84d',1,'spark');
-  view.eye+=(AW/2+(G.st==='title'?Math.sin(view.clock*.008)*10:(y.x*U-AW/2)*.34)-view.eye)*.1;
+  const mid9=view.left+VW/2; view.eye+=(mid9+(G.st==='title'?Math.sin(view.clock*.008)*10:(y.x*U-mid9)*.34)-view.eye)*.1;
   if(view.clock%9===0&&G.st!=='title'&&bits.length<120){                       // dust in the light, embers down deep
-    const x=Math.random()*AW, yy=view.cam+Math.random()*view.H/LP; if(yy>TOP*U+8&&isOpen(x/U|0,yy/U|0))bit(x,yy,rnd1(.12),-.05,90,'rgba(255,236,200,.45)',.67,'ember');
+    const x=view.left+Math.random()*VW, yy=view.cam+Math.random()*view.H/WP; if(yy>TOP*U+8&&isOpen(x/U|0,yy/U|0))bit(x,yy,rnd1(.12),-.05,90,'rgba(255,236,200,.45)',.67,'ember');
     if(G.twist==='lava'){const l=lavaAt(G.t)*U;bit(Math.random()*AW,l-2,rnd1(.2),-.5-Math.random()*.5,60,'#ffb347',1,'ember',{hot:1})}
   }
 }
-const dayTime=()=>{const c=view.clock%680;return G.st==='run'||G.st==='freeze'||G.st==='rewind'?G.t/RUN*1.02:G.st==='ready'?.03:G.st==='escape'?.12:c<600?c/600:1-(c-600)/80};
+const dayTime=()=>{if(caved())return Math.min(.96,.06+G.far/430);const c=view.clock%680;return G.st==='run'||G.st==='freeze'||G.st==='rewind'?G.t/RUN*1.02:G.st==='ready'?.03:G.st==='escape'?.12:c<600?c/600:1-(c-600)/80};
 
 /* ---------- light: spreads through tunnels, soaks into rock, and falls off in steps, the way a 16-bit console would fake it ---------- */
-const LW=AW/8, LMAX=60; const Lr=new Float32Array(LW*LMAX), Lg=Lr.slice(), Lb=Lr.slice(), La=Lr.slice(), [lightC,lightX]=mk(AW,LMAX*8,1), lightImg=lightX.createImageData(AW,LMAX*8), light32=new Uint32Array(lightImg.data.buffer), STEPS=SIMPLE?5:7, SOFTEN=SIMPLE?0:.5;
+/* the light is worked out for LW cells from cell LX on, two to a block */
+let LW=AW/8, LX=0; const LMAX=60; let Lr=new Float32Array(LW*LMAX), Lg=Lr.slice(), Lb=Lr.slice(), La=Lr.slice(), [lightC,lightX]=mk(LW*8,LMAX*8,1), lightImg=lightX.createImageData(LW*8,LMAX*8), light32=new Uint32Array(lightImg.data.buffer);
+const STEPS=SIMPLE?5:7, SOFTEN=SIMPLE?0:.5;
 const AMB=[[6,[.86,.85,.9]],[9,[.7,.62,.68]],[16,[.56,.54,.68]],[27,[.5,.49,.72]],[43,[.43,.43,.7]]];
-function spread(h){                            // every cell takes the brightest of what its neighbours pass on, twice in each direction
+function spread(h){const W9=LW, R9=Lr, G9=Lg, B9=Lb, A9=La;         // fixed copies: these loops run thousands of times for every picture
+ // every cell takes the brightest of what its neighbours pass on, twice in each direction
   for(let n=0;n<2;n++){
-    for(let j=0,q=0;j<h;j++)for(let i=0;i<LW;i++,q++){
-      const a=La[q],d=a*a*1.06;let r=Lr[q],g=Lg[q],b=Lb[q],v; if(i){v=Lr[q-1]*a;if(v>r)r=v;v=Lg[q-1]*a;if(v>g)g=v;v=Lb[q-1]*a;if(v>b)b=v}
-      if(j){const u=q-LW;v=Lr[u]*a;if(v>r)r=v;v=Lg[u]*a;if(v>g)g=v;v=Lb[u]*a;if(v>b)b=v;if(i){v=Lr[u-1]*d;if(v>r)r=v;v=Lg[u-1]*d;if(v>g)g=v;v=Lb[u-1]*d;if(v>b)b=v}if(i<LW-1){v=Lr[u+1]*d;if(v>r)r=v;v=Lg[u+1]*d;if(v>g)g=v;v=Lb[u+1]*d;if(v>b)b=v}} Lr[q]=r;Lg[q]=g;Lb[q]=b;
+    for(let j=0,q=0;j<h;j++)for(let i=0;i<W9;i++,q++){
+      const a=A9[q],d=a*a*1.06;let r=R9[q],g=G9[q],b=B9[q],v; if(i){v=R9[q-1]*a;if(v>r)r=v;v=G9[q-1]*a;if(v>g)g=v;v=B9[q-1]*a;if(v>b)b=v}
+      if(j){const u=q-W9;v=R9[u]*a;if(v>r)r=v;v=G9[u]*a;if(v>g)g=v;v=B9[u]*a;if(v>b)b=v;if(i){v=R9[u-1]*d;if(v>r)r=v;v=G9[u-1]*d;if(v>g)g=v;v=B9[u-1]*d;if(v>b)b=v}if(i<W9-1){v=R9[u+1]*d;if(v>r)r=v;v=G9[u+1]*d;if(v>g)g=v;v=B9[u+1]*d;if(v>b)b=v}} R9[q]=r;G9[q]=g;B9[q]=b;
     }
-    for(let j=h-1;j>=0;j--)for(let i=LW-1;i>=0;i--){
-      const q=j*LW+i,a=La[q],d=a*a*1.06;let r=Lr[q],g=Lg[q],b=Lb[q],v; if(i<LW-1){v=Lr[q+1]*a;if(v>r)r=v;v=Lg[q+1]*a;if(v>g)g=v;v=Lb[q+1]*a;if(v>b)b=v}
-      if(j<h-1){const u=q+LW;v=Lr[u]*a;if(v>r)r=v;v=Lg[u]*a;if(v>g)g=v;v=Lb[u]*a;if(v>b)b=v;if(i<LW-1){v=Lr[u+1]*d;if(v>r)r=v;v=Lg[u+1]*d;if(v>g)g=v;v=Lb[u+1]*d;if(v>b)b=v}if(i){v=Lr[u-1]*d;if(v>r)r=v;v=Lg[u-1]*d;if(v>g)g=v;v=Lb[u-1]*d;if(v>b)b=v}} Lr[q]=r;Lg[q]=g;Lb[q]=b;
+    for(let j=h-1;j>=0;j--)for(let i=W9-1;i>=0;i--){
+      const q=j*W9+i,a=A9[q],d=a*a*1.06;let r=R9[q],g=G9[q],b=B9[q],v; if(i<W9-1){v=R9[q+1]*a;if(v>r)r=v;v=G9[q+1]*a;if(v>g)g=v;v=B9[q+1]*a;if(v>b)b=v}
+      if(j<h-1){const u=q+W9;v=R9[u]*a;if(v>r)r=v;v=G9[u]*a;if(v>g)g=v;v=B9[u]*a;if(v>b)b=v;if(i<W9-1){v=R9[u+1]*d;if(v>r)r=v;v=G9[u+1]*d;if(v>g)g=v;v=B9[u+1]*d;if(v>b)b=v}if(i){v=R9[u-1]*d;if(v>r)r=v;v=G9[u-1]*d;if(v>g)g=v;v=B9[u-1]*d;if(v>b)b=v}} R9[q]=r;G9[q]=g;B9[q]=b;
     }
   }
 }
-const STEPOF=Float32Array.from({length:258},(_,i)=>Math.round(Math.min(i,256)/256*STEPS)/STEPS*255); let litAt=-9, litY=0, litH=0;       // the step that belongs to every brightness; when and where the light was last worked out
+const STEPOF=Float32Array.from({length:258},(_,i)=>Math.round(Math.min(i,256)/256*STEPS)/STEPS*255); let litAt=-9, litX=0, litY=0, litH=0;       // the step that belongs to every brightness; when and where the light was last worked out
 function light(g,top,AH,day,lamps){            // the light belongs to the mine, not to the screen, so it can be used for two frames in a row
   const age=view.clock-litAt; if(age!==1||litY*8>top||(litY+litH)*8<Math.min(top+AH,litY*8+LMAX*8)||g!==lo){shineOn(top,AH,day,lamps);litAt=view.clock}
-  g.globalCompositeOperation='multiply'; g.drawImage(lightC,0,0,AW,litH*8,0,litY*8-top,AW,litH*8); g.globalCompositeOperation='source-over';
+  g.globalCompositeOperation='multiply'; g.drawImage(lightC,0,0,LW*8,litH*8,litX*8,litY*8-top,LW*8,litH*8); g.globalCompositeOperation='source-over';
 }
-function shineOn(top,AH,day,lamps){
-  const y0=Math.floor(top/8)-1, h=Math.min(LMAX,Math.ceil(AH/8)+4), s=sunAt(day), dark=G.twist==='dark'&&G.st!=='panel'; litY=y0; litH=h;
-  for(let j=0;j<h;j++){const r=(y0+j)>>1;for(let i=0;i<LW;i++){const q=j*LW+i;La[q]=r<TOP?.99:isOpen(i>>1,r)?.925:.8;Lr[q]=r<TOP?s[0]/255:0;Lg[q]=r<TOP?s[1]/255:0;Lb[q]=r<TOP?s[2]/255:0}}
+function shineOn(top,AH,day,lamps){const W9=LW, R9=Lr, G9=Lg, B9=Lb, A9=La, out9=light32, X9=LX, H9=ROWS, T9=TOP;         // fixed copies: these loops run thousands of times for every picture
+ const y0=Math.floor(top/8)-1, h=Math.min(LMAX,Math.ceil(AH/8)+4), s=sunAt(day), dark=G.twist==='dark'&&G.st!=='panel', AWL=W9*8; litX=X9; litY=y0; litH=h;
+  for(let j=0;j<h;j++){const r=(y0+j)>>1;const sunny=r<T9, a1=sunny?s[0]/255:0, a2=sunny?s[1]/255:0, a3=sunny?s[2]/255:0; for(let i=0,q=j*W9;i<W9;i+=2){const a=sunny?.99:isOpen(i+X9>>1,r)?.925:.8;for(let n=0;n<2&&i+n<W9;n++,q++){A9[q]=a;R9[q]=a1;G9[q]=a2;B9[q]=a3}}}
   for(const [x,y,c,p] of lamps){
-    const fx2=x/8-.5, fy=y/8-.5-y0, i0=Math.floor(fx2), j0=Math.floor(fy);
-    for(let j=j0;j<=j0+1;j++)for(let i=i0;i<=i0+1;i++){if(i<0||i>=LW||j<0||j>=h)continue;const q=j*LW+i, v=p*.88**Math.hypot(fx2-i,fy-j);Lr[q]=Math.max(Lr[q],c[0]*v);Lg[q]=Math.max(Lg[q],c[1]*v);Lb[q]=Math.max(Lb[q],c[2]*v)}
+    const fx2=x/8-.5-X9, fy=y/8-.5-y0, i0=Math.floor(fx2), j0=Math.floor(fy);
+    for(let j=j0;j<=j0+1;j++)for(let i=i0;i<=i0+1;i++){if(i<0||i>=W9||j<0||j>=h)continue;const q=j*W9+i, v=p*.88**Math.hypot(fx2-i,fy-j);R9[q]=Math.max(R9[q],c[0]*v);G9[q]=Math.max(G9[q],c[1]*v);B9[q]=Math.max(B9[q],c[2]*v)}
   }
   spread(h);
   for(let j=0;j<h;j++){
     const[p,q,u]=between(AMB,(y0+j)/2), k=dark?.05:1, a0=lerp(p[0],q[0],u)*k, a1=lerp(p[1],q[1],u)*k, a2=lerp(p[2],q[2],u)*k;
-    for(let i=0;i<LW;i++){const n=j*LW+i;Lr[n]=Math.min(1,a0+Lr[n]*.95);Lg[n]=Math.min(1,a1+Lg[n]*.95);Lb[n]=Math.min(1,a2+Lb[n]*.95)}
+    for(let i=0;i<W9;i++){const n=j*W9+i;R9[n]=Math.min(1,a0+R9[n]*.95);G9[n]=Math.min(1,a1+G9[n]*.95);B9[n]=Math.min(1,a2+B9[n]*.95)}
   }
-  const H8=h*8, out=light32, soft=SOFTEN/STEPS;
+  const H8=h*8, out=out9, soft=SOFTEN/STEPS;
   for(let j=-1;j<h;j++){
-    const a=Math.max(0,j)*LW, b=Math.min(h-1,j+1)*LW, Y0=j*8+4; for(let i=-1;i<LW;i++){     // between the middles of four cells
-      const c=Math.max(0,i), d=Math.min(LW-1,i+1), A=a+c, B=a+d, C=b+c, E=b+d, X0=i*8+4, x0=X0<0?4:0, x1=X0+8>AW?4:8;
-      const ra=Lr[A],rb=Lr[B],rc=Lr[C],rd=Lr[E],ga=Lg[A],gb=Lg[B],gc=Lg[C],gd=Lg[E],ba=Lb[A],bb=Lb[B],bc=Lb[C],bd=Lb[E];
+    const a=Math.max(0,j)*W9, b=Math.min(h-1,j+1)*W9, Y0=j*8+4; for(let i=-1;i<W9;i++){     // between the middles of four cells
+      const c=Math.max(0,i), d=Math.min(W9-1,i+1), A=a+c, B=a+d, C=b+c, E=b+d, X0=i*8+4, x0=X0<0?4:0, x1=X0+8>AWL?4:8;
+      const ra=R9[A],rb=R9[B],rc=R9[C],rd=R9[E],ga=G9[A],gb=G9[B],gc=G9[C],gd=G9[E],ba=B9[A],bb=B9[B],bc=B9[C],bd=B9[E];
       if(!soft&&Math.abs(ra-rb)+Math.abs(ra-rc)+Math.abs(ra-rd)+Math.abs(ga-gb)+Math.abs(ga-gc)+Math.abs(ga-gd)+Math.abs(ba-bb)+Math.abs(ba-bc)+Math.abs(ba-bd)<.012){
-        const m=Math.max(ra,ga,ba,.004), k=STEPOF[m*256|0]/m, col=(FULL|(ba*k&255)<<16|(ga*k&255)<<8|ra*k&255)>>>0; for(let y=0;y<8;y++){const Y=Y0+y;if(Y>=0&&Y<H8)out.fill(col,Y*AW+X0+x0,Y*AW+X0+x1)} continue;
+        const m=Math.max(ra,ga,ba,.004), k=STEPOF[m*256|0]/m, col=(FULL|(ba*k&255)<<16|(ga*k&255)<<8|ra*k&255)>>>0; for(let y=0;y<8;y++){const Y=Y0+y;if(Y>=0&&Y<H8)out.fill(col,Y*AWL+X0+x0,Y*AWL+X0+x1)} continue;
       }
       for(let y=0;y<8;y++){
-        const Y=Y0+y; if(Y<0||Y>=H8)continue; const v=(y+.5)/8, rl=ra+(rc-ra)*v, gl=ga+(gc-ga)*v, bl=ba+(bc-ba)*v, dr=(rb+(rd-rb)*v-rl)/8, dg=(gb+(gd-gb)*v-gl)/8, db=(bb+(bd-bb)*v-bl)/8; let r=rl+dr*(x0+.5), g2=gl+dg*(x0+.5), b2=bl+db*(x0+.5), o=Y*AW+X0+x0;
+        const Y=Y0+y; if(Y<0||Y>=H8)continue; const v=(y+.5)/8, rl=ra+(rc-ra)*v, gl=ga+(gc-ga)*v, bl=ba+(bc-ba)*v, dr=(rb+(rd-rb)*v-rl)/8, dg=(gb+(gd-gb)*v-gl)/8, db=(bb+(bd-bb)*v-bl)/8; let r=rl+dr*(x0+.5), g2=gl+dg*(x0+.5), b2=bl+db*(x0+.5), o=Y*AWL+X0+x0;
         for(let x=x0;x<x1;x++,o++,r+=dr,g2+=dg,b2+=db){const m=r>g2?r>b2?r:b2:g2>b2?g2:b2, q=soft?m+BAYER[(Y&3)*4+(X0+x&3)]*soft:m, k=m<.004?0:STEPOF[q<0?0:q>1?256:q*256|0]/m; out[o]=FULL|(b2*k&255)<<16|(g2*k&255)<<8|r*k&255}
       }
     }
   }
-  lightX.putImageData(lightImg,0,0,0,0,AW,H8);
+  lightX.putImageData(lightImg,0,0,0,0,AWL,H8);
 }
 
 /* ---------- people ---------- */
@@ -595,7 +603,7 @@ const lanternAt=(c,r)=>[c*U+8+(c%2?13:-13),r*U+11];
 const DX=.058, DY=4.3, DK=.021; let midY=0;
 const pushX=(x,t)=>view.eye+(x-view.eye)*(1-DX*t), pushY=(y,t)=>y-t*(DY+(y-midY)*DK);
 function slice(g,c,t,m,top,AH){         // a whole layer, pushed back by t. m: how far it sticks out past the sides
-  const y0=Math.max(0,top-2), y1=Math.min(ROWS*U,top+AH+14); if(y1<=y0)return; const x=pushX(-m,t), X=pushX(AW+m,t), y=pushY(y0,t), Y=pushY(y1,t); g.drawImage(c,0,y0,AW+m*2,y1-y0,x,y,X-x,Y-y);
+  const y0=Math.max(0,top-2), y1=Math.min(ROWS*U,top+AH+14); if(y1<=y0)return; const x=pushX(BASE*U-m,t), X=pushX((BASE+PW)*U+m,t), y=pushY(y0,t), Y=pushY(y1,t); g.drawImage(c,0,y0,PW*U+m*2,y1-y0,x,y,X-x,Y-y);
 }
 function under(g,x,y,w,a=1){                   // a soft shadow on the floor below something
   const c=Math.floor(x/U); let r=Math.floor(y/U); for(let n=0;n<4;n++,r++)if(solid(c,r))break; if(!solid(c,r))return; const d=r*U-y, q=clamp(1-d/46,0,1)*a; if(q<=.02||d<-3)return; g.globalAlpha=q; g.drawImage(ovalC,x-w*(1.15-q*.15),r*U-STANDS-1.6,w*2*(1.15-q*.15),3.4); g.globalAlpha=1;
@@ -603,7 +611,7 @@ function under(g,x,y,w,a=1){                   // a soft shadow on the floor bel
 const RAILS=(g,a,b)=>{for(const i of RAIL){const r=i/COLS|0,c=i%COLS;if(r<a||r>b||!isOpen(c,r)||isOpen(c,r+1))continue;const y=(r+1)*U;for(const [t,k] of [[.8,.72],[.22,1]]){const x0=pushX(c*U,t),x1=pushX((c+1)*U,t),yy=pushY(y,t);fx(g,x0,yy-1,x1-x0+.4,1.3,'#2a2436');fx(g,x0,yy-1,x1-x0+.4,.67,k<1?'#7f879c':'#b9c2d4');fx(g,x0,yy-1,x1-x0+.4,.34,k<1?'#a5adc0':'#eef3fb')}}};
 function props(g,a,b){
   RAILS(g,a,b); const sw=view.clock;
-  for(let r=a;r<=b;r++)for(let c=0;c<COLS;c++){
+  for(let r=a;r<=b;r++)for(let c=CA;c<=CB;c++){
     const i=r*COLS+c, k=G.grid[i], X=c*U, Y=r*U;
     if(k==='w'){
       const last=G.grid[i+COLS]!=='w', first=G.grid[i-COLS]!=='w', dy=last?-STANDS+.6:0; if(last)under(g,X+8,Y+15,8,.8); g.drawImage(trunk(r,last),X-2,Y+dy);
@@ -625,15 +633,15 @@ function props(g,a,b){
 const CRACKS=[1,2,3,4].map(n=>{const[c,g]=mk(U,U);for(let a=0;a<n*2+1;a++){let x=8,y=8,t=a/(n*2+1)*TAU+hash(a,3)*1.1;for(let k=0;k<(2+n*1.7)*R;k++){const w=lerp(1,.34,k/((2+n*1.7)*R));fx(g,x+.34,y+.34,w,w,'rgba(255,240,230,.26)');fx(g,x,y,w,w,'rgba(12,5,18,.92)');x+=Math.cos(t)/R;y+=Math.sin(t)/R;if(k%2)t+=(hash(a,k,n)-.5)*.95}}return c});
 
 let cellarC=null; const cellar=()=>{                    // the rock under the last row, darker with every step down
-  if(cellarC)return cellarC; const [c,g]=mk(AW,U*6), img=g.createImageData(MW,PB*6), D=new Uint32Array(img.data.buffer); for(let r=0;r<6;r++){const L=lutOf(RAMP.b,Math.max(0,1-r*.18));for(let q=0;q<COLS;q++)rockTile('b',q,ROWS+r);const v=GRAIN.b.v;for(let i=0;i<MW*PB;i++)D[r*PB*MW+i]=L[v[(ROWS+r)*PB*MW+i]]}
+  if(cellarC)return cellarC; const [c,g]=mk(PW*U,U*6), img=g.createImageData(MW,PB*6), D=new Uint32Array(img.data.buffer); for(let r=0;r<6;r++){const L=lutOf(RAMP.b,Math.max(0,1-r*.18));for(let q=0;q<PW;q++)rockTile('b',q,ROWS+r);const v=GRAIN.b.v;for(let i=0;i<MW*PB;i++)D[r*PB*MW+i]=L[v[(ROWS+r)*PB*MW+i]]}
   g.putImageData(img,0,0); return cellarC=c;
 };
 
 /* ---------- one picture of the world ---------- */
 const [skyC,skyX]=mk(AW,180), skyLay=mk(AW,180)[0]; let skyKey='';
-const LOH=330, [loC,lo]=mk(AW,LOH);
+let LOH=330; const [loC,lo]=mk(VW,LOH);
 const [beamC,beamX]=mk(64,48); for(let y=0;y<48*R;y++)for(let x=0;x<64*R;x++){const u=(x+.5)/R,v=(y+.5)/R-24,l=Math.hypot(u,v),w=Math.abs(v)/(u+3);if(w>.4||l>50)continue;const a=(l<18?.4:l<34?.26:.14)*(w<.24?1:.55);beamX.fillStyle=`rgba(255,226,164,${a})`;beamX.fillRect(x/R,y/R,1/R,1/R)}          // the headlamp: a cone in three steps
-const topOf=()=>Math.floor(view.cam*R+1e-6)/R;          // the camera moves in whole pixels
+const topOf=()=>Math.floor(view.cam*R+1e-6)/R; const leftOf=()=>Math.floor(view.left*R+1e-6)/R;          // the camera moves in whole pixels
 let fancy=2;                                   // 2: everything. 1 and 0 leave things out when a phone can't keep up
 function paintSky(g,day,ground,odd2){
   const sh=Math.max(150,ground), key=Math.round(day*110)+'|'+sh, s=skyAt(day);
@@ -646,7 +654,8 @@ function paintSky(g,day,ground,odd2){
   if(odd2.sky)odd2.sky(g,sh); g.restore();
 }
 function paintWorld(){
-  const g=lo, AH=Math.ceil(view.H/LP)+2, top=topOf(), odd2=reel?reel.fx:live2()||G.st==='rewind'?FX[G.twist]||NONE:NONE, day=odd2.day??dayTime(), ground=TOP*U-top, going=G.st==='run'||G.st==='freeze', p=G.you, T=view.clock, title=G.st==='title', gate=title?10:reel?reel.gate:S.portal;          // gate: how many pieces of the portal are standing
+  lo.dx=leftOf(); CA=Math.max(0,Math.floor(lo.dx/U)-1); CB=Math.min(COLS-1,Math.ceil((lo.dx+VW)/U)+1); LX=LW*8<AW?(Math.floor(lo.dx/16)-3)*2:0;
+  const g=lo, AH=Math.ceil(view.H/WP)+2, top=topOf(), odd2=reel?reel.fx:caved()?FX.cavein:live2()||G.st==='rewind'?FX[G.twist]||NONE:NONE, day=odd2.day??dayTime(), ground=TOP*U-top, going=G.st==='run'||G.st==='freeze', p=G.you, T=view.clock, title=G.st==='title', gate=title?10:reel?reel.gate:S.portal;          // gate: how many pieces of the portal are standing
   flush(); midY=top+AH/2; level(g); g.globalAlpha=1; g.globalCompositeOperation='source-over'; g.imageSmoothingEnabled=false; px(g,0,0,AW,AH,'#07050b');
   const r0=Math.max(0,Math.floor(top/U)), r1=Math.min(ROWS-1,Math.ceil((top+AH)/U));
   if(ground>-6){
@@ -658,8 +667,8 @@ function paintWorld(){
   g.save(); g.translate(0,-top); const y9=pushY(TOP*U,1); g.beginPath(); g.rect(0,Math.max(y9,top),AW,AH); g.clip();
   slice(g,wallC,1,WM,top,AH); slice(g,now.dusk[0],1,0,top,AH); if(fancy)casts(g); g.restore(); g.save(); g.translate(0,-top);
   if(fancy>1){for(let n=6;n>0;n--)slice(g,n>3?now.far[0]:now.rim[0],n/6.6,EDGE2,top,AH)}else for(const n of [5,3,1])slice(g,n>3?now.far[0]:now.rim[0],n/5.6,EDGE2,top,AH);
-  const sy=Math.max(0,top), h=Math.min(top+AH-sy,ROWS*U-sy); if(h>0)g.drawImage(now.land[0],0,sy,AW,h,0,sy,AW,h); g.restore();
-  if(ROWS*U-top<AH)g.drawImage(cellar(),0,ROWS*U-top);
+  const sy=Math.max(0,top), h=Math.min(top+AH-sy,ROWS*U-sy); if(h>0)g.drawImage(now.land[0],0,sy,PW*U,h,BASE*U,sy,PW*U,h); g.restore();
+  if(ROWS*U-top<AH)for(let x=Math.floor(lo.dx/(PW*U))*PW*U;x<lo.dx+loC.w;x+=PW*U){if(Math.round(x/(PW*U))%2){g.save();g.translate(x+PW*U,0);g.scale(-1,1);g.drawImage(cellar(),0,ROWS*U-top);g.restore()}else g.drawImage(cellar(),x,ROWS*U-top)}
   if(odd2===FX.ice)g.translate(0,-top); if(odd2.back)odd2.back(g,top,AH); if(odd2===FX.ice)g.translate(0,top);
   g.translate(0,-top);
   if(ground>-8)for(let c=0;c<COLS;c++)if(!isOpen(c,TOP))g.drawImage(tuftC,c*U,0,U,14,c*U,TOP*U-14.4,U,12);           // the grass grows behind the trees, so you can see yourself chop
@@ -681,7 +690,7 @@ function paintWorld(){
   // light
   const lamps=[], q=ghostPos(), wob=1+Math.sin(T*.31)*.02, dark=G.twist==='dark', px0=title?2.85*U:p.x*U;
   lamps.push([px0+p.f*3,p.y*U-5,[1,.86,.62],(G.st==='escape'&&G.hold>290?0:1.12)*wob]); if(q)lamps.push([q.x,q.y,view.mood>0?[1,.45,.42]:[.42,.85,1],dark?.75:.7]);
-  for(let r=r0;r<=r1;r++)for(let c=0;c<COLS;c++){
+  for(let r=r0;r<=r1;r++)for(let c=CA;c<=CB;c++){
     const k=G.grid[r*COLS+c]; if(k==='c'&&(reel||!locked(k))&&r<lavaAt(G.t)&&!hiddenAt(r*COLS+c,k))lamps.push([c*U+8,r*U+8,[.3,1,.93],(dark?.3:.62)+Math.sin(T*.05+c*2+r)*.05]);
     else if(k==='t'&&G.grid[(r-1)*COLS+c]!=='t'&&!dark){const[x,y]=lanternAt(c,r);if(x>2&&x<AW-2&&isOpen(x/U|0,r))lamps.push([x,y,[1,.72,.38],.95+Math.sin(T*.21+c*3)*.05])}
   }
@@ -694,7 +703,7 @@ function paintWorld(){
   const lava=lavaAt(G.t)*U; if(G.twist==='lava')for(let x=8;x<AW;x+=16)lamps.push([x,lava-4,[1,.45,.16],1]);
   level(g); light(g,top,AH,day,lamps);
   // things that shine by themselves
-  g.translate(0,-top); pools(g,'front',r0,r1); g.globalAlpha=dark?.35:.82; if(h>0)g.drawImage(now.glow[0],0,sy,AW,h,0,sy,AW,h); g.globalAlpha=1;
+  g.translate(0,-top); pools(g,'front',r0,r1); g.globalAlpha=dark?.35:.82; if(h>0)g.drawImage(now.glow[0],0,sy,PW*U,h,BASE*U,sy,PW*U,h); g.globalAlpha=1;
   if(gate&&ground>-6){          // the runes glow, but not through whoever stands in front of them
     g.save();g.beginPath();g.rect(0,0,AW,TOP*U);for(const [x,y] of [[px0,title?(TOP-HH)*U:p.y*U],q?[q.x+(G.st==='ready'?-13:0),q.y]:[-99,0]])if(y>0)g.rect(x-6.4,y-11.4,12.8,19);g.clip('evenodd');g.globalAlpha=.75+Math.sin(T*.07)*.2;g.drawImage(runeC,GATE[0]-RCX,GATE[1]-RCY);g.restore();g.globalAlpha=1}
   if(G.twist==='lava'&&lava<top+AH)rise(g,lava,top,AH);
@@ -711,7 +720,7 @@ function paintWorld(){
   }
   for(const w of waves){const u=ease(1-w.l/w.L);g.globalAlpha=w.l/w.L>.55?1:w.l/w.L>.25?.6:.3;hoop(g,w.x,w.y,2+w.r*u,lerp(2.4,.5,u),w.c)} g.globalAlpha=1;
   for(const b of bits)if(b.kind==='spark'||b.hot){g.globalAlpha=Math.min(1,b.l/8);fx(g,b.x-b.s/2,b.y-b.s/2,b.s,b.s,b.c);if(b.s>=1){g.globalAlpha*=.4;fx(g,b.x-b.s,b.y-b.s/6,b.s*2,b.s/3,b.c);fx(g,b.x-b.s/6,b.y-b.s,b.s/3,b.s*2,b.c)}} g.globalAlpha=1; g.globalCompositeOperation='source-over';
-  for(let r=r0;r<=r1;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c,k=G.grid[i],moved=G.moved&&G.moved.has(i)&&'ick'.includes(k);if(!reel&&locked(k)||hiddenAt(i,k)||(k!=='c'&&k!=='q'&&!moved&&!(k==='i'&&G.twist==='rush')))continue;const t=(T+hash(c,r,6)*200)%(k==='q'||moved?60:110);if(t<14){const x=c*U+4+hash(c,r,7)*8,y=r*U+3+hash(c,r,8)*7,n=1.9*Math.sin(t/14*Math.PI);fx(g,x-n,y-.17,n*2,.34,'#fff');fx(g,x-.17,y-n,.34,n*2,'#fff');fx(g,x-.5,y-.5,1,1,'#fff')}}
+  for(let r=r0;r<=r1;r++)for(let c=CA;c<=CB;c++){const i=r*COLS+c,k=G.grid[i],moved=G.moved&&G.moved.has(i)&&'ick'.includes(k);if(!reel&&locked(k)||hiddenAt(i,k)||(k!=='c'&&k!=='q'&&!moved&&!(k==='i'&&G.twist==='rush')))continue;const t=(T+hash(c,r,6)*200)%(k==='q'||moved?60:110);if(t<14){const x=c*U+4+hash(c,r,7)*8,y=r*U+3+hash(c,r,8)*7,n=1.9*Math.sin(t/14*Math.PI);fx(g,x-n,y-.17,n*2,.34,'#fff');fx(g,x-.17,y-n,.34,n*2,'#fff');fx(g,x-.5,y-.5,1,1,'#fff')}}
   if(odd2.glow)odd2.glow(g,top,AH);
   for(const w of rifts)swirl(g,w.x,w.y,T*2.4,Math.max(.05,.56*Math.sin(Math.PI*Math.min(1,(1-w.l/w.L)*1.15+.06))));
   // what past you will take, and what you're aiming at

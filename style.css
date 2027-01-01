@@ -33,6 +33,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 .modes small{font-size:20px}
 .modes button{position:relative}
 #endless.shut{background:#7da08b;box-shadow:inset 0 -5px 0 #577564,inset 0 3px 0 #9dbba9,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018;color:#1c1018}
+#cave.shut{background:#8f84b4;box-shadow:inset 0 -5px 0 #665c88,inset 0 3px 0 #aca2cd,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018;color:#1c1018}
 #chase.shut{background:#b1807a;box-shadow:inset 0 -5px 0 #83544f,inset 0 3px 0 #cda39d,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018;color:#1c1018}
 .modes button:active:not(:disabled) i{transform:translateY(-3px)}
 .padlock{position:absolute;right:-13px;top:-17px;pointer-events:none}
@@ -63,6 +64,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #forget{display:block;margin:22px auto 10px;font-size:25px;color:#ffab9c;background:none;box-shadow:none;text-shadow:0 3px 0 #1c1018;text-wrap:balance}
 #fate{color:#ffab9c}
 #endless{background:#a8f5c0;box-shadow:inset 0 -5px 0 #55b87c,inset 0 3px 0 #e6ffee,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
+#cave{grid-column:1/-1;justify-self:center;width:188px;background:#c9b8ff;box-shadow:inset 0 -5px 0 #8a78cf,inset 0 3px 0 #efe8ff,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
 #chase{background:#ffab9c;box-shadow:inset 0 -5px 0 #d0605a,inset 0 3px 0 #ffe5df,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
 .row{display:flex;align-items:center;justify-content:center;gap:10px}
 #over{align-items:center;justify-content:center;gap:14px;text-align:center;text-shadow:0 3px 0 #1c1018;background:rgba(26,15,25,.9);animation:rise .25s ease-out}
@@ -70,6 +72,9 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #record{font-size:30px}
 #record.win{color:#a8f5c0}
 #retry{font-size:40px;padding:12px 44px 16px;margin-top:14px}
+#retry small{display:block;font-size:22px;line-height:1}
+#newmine{font-size:30px;background:#c9b8ff;box-shadow:inset 0 -5px 0 #8a78cf,inset 0 3px 0 #efe8ff,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
+#newmine[hidden]{display:none}
 #menu{background:#8df0ff;font-size:28px;box-shadow:inset 0 -5px 0 #45b3cc,inset 0 3px 0 #dcfbff,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
 #play{display:grid;gap:3px;justify-items:center;min-width:228px;font-size:44px;line-height:.9;padding:9px 26px 14px}
 #play.long{font-size:35px;padding:12px 26px 15px}
@@ -203,8 +208,8 @@ button[hidden]{display:none}
 .pick i.bad{background:#ffab9c}
 #sBody .ask{margin-top:12px;font-size:25px;color:#fff6e6}
 .seg button{padding:4px 2px 9px}
-#tabs{position:sticky;top:-4px;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:14px -18px 0;padding:8px 14px 10px;background:#1f131e}
-#tabs button{min-height:46px;margin:4px;padding:4px 2px 9px;font-size:27px;text-shadow:none;color:#cdbac6;background:#4a3548;box-shadow:inset 0 -5px 0 #382637,inset 0 3px 0 #624a5f,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
+#tabs{position:sticky;top:-4px;z-index:2;display:grid;grid-template-columns:repeat(4,auto);gap:4px;margin:14px -18px 0;padding:8px 14px 10px;background:#1f131e}
+#tabs button{min-height:46px;margin:4px;padding:4px 2px 9px;font-size:24px;white-space:nowrap;text-shadow:none;color:#cdbac6;background:#4a3548;box-shadow:inset 0 -5px 0 #382637,inset 0 3px 0 #624a5f,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
 #tabs button[aria-selected=true]{color:#2b1720;background:var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.6),0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
 #tour[hidden]{display:none}
 .knob{padding:9px 0 3px;border-top:3px solid #33222f}
@@ -326,3 +331,5 @@ h1{font-size:38px}
 :lang(zh) .card.half small{font-size:18.66px}
 :lang(zh) .pick i{font-size:18.66px}
 :lang(zh) .knob small,:lang(zh) .pick small{font-size:21px;line-height:1.12}
+
+#knobs .knob[hidden],#picks[hidden]{display:none}

@@ -46,8 +46,8 @@ function tapeStop(d){if(ac&&deck){deck.s.playbackRate.setTargetAtTime(.02,ac.cur
 function conduct(name){                       // what each moment does to the music
   if(name==='panel')record(S.lvl).then(()=>record(Math.min(4,S.lvl+1))); if(name==='buy'||name==='level')record(S.lvl); if(name==='ready'&&arcade())record(2).then(()=>record(3)).then(()=>record(4));
   if(!ac)return;
-  if(name==='start')cue(S.lvl,o=>[forwards(o),{off:G.t/60}],()=>G.st==='run');
-  else if(['finish','lap','caught','out'].includes(name))eject(.05);
+  if(name==='start'||name==='oncemore')cue(S.lvl,o=>[forwards(o),{off:G.t%RUN/60}],()=>G.st==='run');             // Cave-in goes on for longer than the song, so it starts over
+  else if(['finish','lap','caught','out','buried','outside'].includes(name))eject(.05);
   else if(name==='rewind'){const len=G.run.x.length/60;if(len>2.5)cue(G.run.lvl,o=>[backwards(o),{rate:len/(arcade()?.52:.78),v:.8,off:Math.max(0,SONG-len)}],()=>G.st==='rewind')}
   else if(name==='escape')eject(.5); else if(name==='end')setTimeout(rest,2600); else if(name==='ready'||name==='panel'||name==='over'||name==='tried'||name==='taught')rest();
 }
@@ -187,20 +187,20 @@ const omen=(k,t)=>{if(CALLS[k])CALLS[k](t)};
 
 /* ---------- every event in the game ---------- */
 const LEVEL={                                  // how loud each one plays, set by tests/levels.py
-  'bravo':2.8, 'chip d':1.4, 'chip s':0.4, 'chip h':0.22, 'chip k':0.36, 'chip i':0.5, 'chip c':0.98, 'chip w':0.4, 'chip t':0.5, 'chip b':0.71, 'take d':1.8, 'take s':0.45, 'take h':0.45, 'take k':0.89,
-  'take i':0.89, 'take c':1.1, 'take w':0.63, 'take t':0.89, 'steal':1.2, 'bot take':0.57, 'broke':2.8, 'fell':0.5, 'gold':2.1, 'taken':1.3, 'hey':0.89, 'jump':0.5, 'land':4, 'foot':0.054,
-  'locked':0.89, 'pull':0.79, 'warp':0.63, 'nowarp':1.3, 'flip up':1.1, 'flip down':0.89, 'lob':1.8, 'boom':0.19, 'oldboom':0.36, 'pry':1.3, 'chest':0.5, 'rattle':1.5, 'drip':1.3,
-  'shatter':0.69, 'wake':1.2, 'bat':1.6, 'saw':0.16, 'level':0.56, 'made':0.63, 'rewind':1.2, 'finish win':1, 'finish comeback':1.3, 'finish first':1.1, 'finish lose':1.4, 'finish lava':1.6,
-  'finish spike':0.71, 'caught':0.56, 'out':1, 'lap hit':1.2, 'lap miss':1.1, 'buy pick':0.63, 'buy portal':0.71, 'buy bot':1.8, 'buy tnt':0.71, 'buy magnet':1, 'buy warp':0.63, 'escape':1.2,
-  'end':1, 'padlock':0.89, 'unlock':0.56, 'tale growl':1, 'tale chomp':0.56, 'tale fell':0.5, 'tale gloat':1.4, 'tale drop':0.5, 'tale land':0.44, 'tale mine':1.1, 'tale his':1.1,
-  'tale no':0.89, 'tale tap':0.63, 'tale break':0.63, 'tale back':0.79, 'tale echo':1.6, 'tale stone':0.89, 'tale open':1.6, 'tale leap':0.89, 'tale tumble':0.45, 'tale spit':0.89,
-  'tale gulp':0.56, 'tale dig':0.89, 'tale heart':0.4, 'tale rob':1.3, 'tale rage':0.4, 'tale more':1.1, 'tale flee':0.5, 'tale beat':0.71, 'tale close':0.25, 'aim':1.6, 'meteor':0.31,
-  'crash':0.36, 'rumble':0.35, 'worm':0.69, 'squeeze':0.56, 'pal':1.4, 'grab':2.3, 'slip':0.65, 'quake':0.46, 'slump':0.63, 'smash':0.32, 'boing':0.28, 'jet':0.49, 'lucky':1.8, 'found':1.8,
-  'lost':1.2, 'fake':1, 'tax':2.2, 'squeak':0.89, 'pour':1.1, 'eek':0.63},
-  OMEN={lava:1.6, mirror:5.6, upside:1.6, dark:1.1, moon:0.89, flood:0.63, ghost:1.2, slide:0.71, squeeze:0.71, meteor:0.22, worm:0.55, grudge:0.79, pals:1, crowd:2.2, shuffle:1.6, camo:1.4,
-  slip:1.3, lift:0.71, hole:0.63, quake:0.26, sand:1.6, angry:1.1, hiccup:2.8, twin:1.1, jet:0.98, ice:1.8, coffee:2.2, boots:0.28, rubber:0.45, shaft:0.79, fuses:1.2, arm:1.4, dozer:1.1,
-  army:4, rush:0.89, gold:5.7, thief:1.8, stakes:0.89, luck:3.2, chests:1.2, xmark:1.4, crate:0.32, goldbat:3.5, bats:4.5, giant:0.5, loan:1.8, magnets:2.5, cheese:1.3, bag:1.6, fools:1.6,
-  tax:0.89, rust:2, load:0.28, arms:1.8, gum:2.2, squeak:5, rude:1.4, season:2.8, fog:1.4, cave:0.35, disco:1.3, film:1.3, candy:1.8, heads:1, party:1.4, rainbow:7.1};
+  'chip d':1.4, 'chip s':0.4, 'chip h':0.22, 'chip k':0.4, 'chip i':0.5, 'chip c':0.87, 'chip w':0.4, 'chip t':0.5, 'chip b':0.71, 'take d':1.8, 'take s':0.45, 'take h':0.45, 'take k':1,
+  'take i':0.89, 'take c':1.1, 'take w':0.63, 'take t':0.79, 'steal':1.3, 'bot take':0.57, 'broke':2.8, 'fell':0.5, 'gold':2.4, 'taken':1.3, 'hey':0.89, 'jump':0.5, 'land':4, 'foot':0.054,
+  'locked':1, 'pull':0.79, 'warp':0.63, 'nowarp':1.3, 'flip up':1.1, 'flip down':0.89, 'lob':2, 'boom':0.19, 'oldboom':0.36, 'pry':1.3, 'chest':0.5, 'rattle':1.2, 'drip':1.3, 'shatter':0.97,
+  'wake':1.2, 'bat':1.6, 'saw':0.16, 'level':0.56, 'made':0.63, 'bravo':2.5, 'falling':0.2, 'grumble':0.35, 'buried':0.22, 'mile':0.45, 'further':2.5, 'outside':1.8, 'rewind':1.2,
+  'finish win':1, 'finish comeback':1.3, 'finish first':1.1, 'finish lose':1.4, 'finish lava':1.6, 'finish spike':0.71, 'caught':0.56, 'out':1, 'lap hit':1.1, 'lap miss':1.1, 'buy pick':0.63,
+  'buy portal':0.71, 'buy bot':1.8, 'buy tnt':0.71, 'buy magnet':1, 'buy warp':0.63, 'escape':1.2, 'end':1, 'padlock':0.89, 'unlock':0.56, 'tale growl':1, 'tale chomp':0.63, 'tale fell':0.5,
+  'tale gloat':1.4, 'tale drop':0.56, 'tale land':0.44, 'tale mine':1.1, 'tale his':1.1, 'tale no':0.89, 'tale tap':0.63, 'tale break':0.63, 'tale back':0.79, 'tale echo':1.6,
+  'tale stone':0.89, 'tale open':1.6, 'tale leap':0.89, 'tale tumble':0.45, 'tale spit':0.89, 'tale gulp':0.56, 'tale dig':0.89, 'tale heart':0.4, 'tale rob':1.3, 'tale rage':0.4,
+  'tale more':1.1, 'tale flee':0.5, 'tale beat':0.71, 'tale close':0.25, 'aim':1.6, 'meteor':0.31, 'crash':0.36, 'rumble':0.35, 'worm':0.69, 'squeeze':0.56, 'pal':1.4, 'grab':2.3, 'slip':0.65,
+  'quake':0.46, 'slump':0.63, 'smash':0.32, 'boing':0.28, 'jet':0.49, 'lucky':1.8, 'found':2, 'lost':1.2, 'fake':1, 'tax':2.2, 'squeak':0.89, 'pour':1.2, 'eek':0.63},
+  OMEN={lava:1.4, mirror:5.6, upside:1.6, dark:1.1, moon:0.89, flood:0.63, ghost:1.2, slide:0.71, squeeze:0.71, meteor:0.22, worm:0.55, grudge:0.79, pals:1, crowd:2, shuffle:1.8, camo:1.4, slip:1.3,
+  lift:0.71, hole:0.63, quake:0.21, sand:1.4, angry:1.1, hiccup:2.8, twin:1.1, jet:0.98, ice:2, coffee:2.2, boots:0.28, rubber:0.45, shaft:0.79, fuses:1.2, arm:1.4, dozer:1.1, army:4,
+  rush:0.89, gold:6.4, thief:1.8, stakes:0.89, luck:3.2, chests:1.2, xmark:1.4, crate:0.32, goldbat:4.4, bats:5, giant:0.5, loan:1.8, magnets:2.5, cheese:1.3, bag:1.6, fools:1.6, tax:0.89,
+  rust:2, load:0.28, arms:1.8, gum:2.2, squeak:5, rude:1.4, season:2.8, fog:1.4, cave:0.28, disco:1.3, film:1.3, candy:1.8, heads:1, party:1.4, rainbow:7.1};
 const labelOf=(name,a,b,d,e)=>name==='chip'?'chip '+b:name==='take'?d?'steal':e==='bot'?'bot take':'take '+b:name==='buy'?'buy '+a:name==='flip'?a>0?'flip up':'flip down':name==='lap'?b?'lap hit':'lap miss':name==='tale'?'tale '+a:name==='finish'?'finish '+(a.hurt||(a.first?'first':a.buzzer||a.comeback?'comeback':a.win?'win':'lose')):name;
 function hear(name,a,b,c,d,e){
   conduct(name); if(!ac||!CFG.snd)return; const t=ac.currentTime+.005, all=sfx; sfx=ac.createGain(); sfx.gain.value=LEVEL[labelOf(name,a,b,d,e)]??1; sfx.connect(all);
@@ -252,6 +252,12 @@ function effect(name,t,a,b,c,d,e){
     case'rumble':flutter(t,.8,210,250,9,2,1.2);several(3,i=>thud(t+i*.24,1.2,150,.14));break;
     case'worm':creak(t,.7,27,15,340,1.4);several(8,i=>clack(t+i*.085,rand(380,900),.24,.03));break;
     case'squeeze':flutter(t,.3,760,420,17,.8,1.3);clank(t+.3,230,.22,.2);thud(t+.3,2,300,.12);break;
+    case'falling':thud(t,3.2,95,1.5,36);flutter(t+.05,1.2,150,64,17,.5,.8);grit(t+.12,28,1.25,170,880,{d:.07,v:.36});creak(t,.5,9,15,240,.5);break;
+    case'grumble':for(let i=0,n=3+(a*4|0),at=0;i<n;i++){clack(t+at,rand(330,620),.05+a*.07,.03);puffOf(t+at,.05,{type:'bandpass',f:rand(700,1500),q:2.4,v:.14+a*.2});at+=rand(.05,.11)}thud(t+.02,.5+a*.6,230,.2,120);break;                // the rocks, closer and closer
+    case'buried':puffOf(t,.09,{v:.5,f:820});thud(t,4.4,290,.5,58);thud(t+.17,3.3,190,.5,48);thud(t+.36,2.6,140,.65,42);grit(t+.05,38,1.05,140,1450,{d:.085,v:.44});for(const d of [1.12,1.25,1.33])clack(t+d,rand(700,1000),.06,.03);break;
+    case'mile':knock(t,265,.42,.07);knock(t+.1,372,.3,.05);creak(t+.14,.18,26,52,760,.34);break;                 // a wooden sign, swinging
+    case'further':for(let i=0;i<6;i++)zip(t+i*.045,430*1.34**i,760*1.34**i,.05,.06,'triangle');cheer(t+.18,.85,.15);break;
+    case'outside':zip(t,560,1720,.19,.15);zip(t+.23,1880,830,.33,.13);swish(t+.5,3400,1500,.5,.07,.9,.2);for(const d of [.62,.7,.78,1.02,1.1,1.34,1.4,1.46])zip(t+d,rand(3300,3900),rand(4600,5600),.035,.06);break;             // somebody whistles, and birds answer
     case'bravo':for(const[d,v]of[[0,.5],[.13,.42],[.25,.55]]){puffOf(t+d,.045,{type:'bandpass',f:1150*rand(.96,1.04),q:1.2,v});puffOf(t+d,.016,{type:'bandpass',f:2300,q:.8,v:v*.5})}flutter(t+.06,.34,800,1500,12,.07,1);break;      // three claps and a bit of cloth in the wind
     case'pal':zip(t,1900,3100,.028,.14);zip(t+.05,2300,3700,.03,.14);break;
     case'grab':zip(t,3700,1500,.05,.09,'triangle');break;

@@ -22,10 +22,10 @@ const inStep=id=>!!lesson&&DAY1[lesson.k].id===id;
 /* before the first game ever. go is what comes after it */
 const firstDay=go=>newcomer&&!learned?startLesson(go):go(); let learned=false;
 function startLesson(go){
-  for(const n of ['title','panel','over','manual','paused'])$(n).hidden=true; lesson={k:0,t:0,go,was:{S:{...S},G:{...G},ALL,paused,cam:view.cam}}; paused=null; for(const k in S)delete S[k]; Object.assign(S,NEW(),{mode:'lesson',mine:{...MINE,lava:0,drips:0,bats:0,chest:0}}); ALL=yard(); G.twist=''; G.res=null; fresh(); G.st='run'; G.you.x=1.5; letGo(); sweep(); falls=[]; bubble=null; confetti=[]; wipe=14; touchAll(); view.cam=camGoal(); rest(); toStep(0);
+  for(const n of ['title','panel','over','manual','paused'])$(n).hidden=true; lesson={k:0,t:0,go,was:{S:{...S},G:{...G},ALL,paused,shape:mineShape,left:view.left,cam:view.cam}}; paused=null; reshape('plain'); for(const k in S)delete S[k]; Object.assign(S,NEW(),{mode:'lesson',mine:{...MINE,lava:0,drips:0,bats:0,chest:0}}); ALL=yard(); G.twist=''; G.res=null; fresh(); G.st='run'; G.you.x=1.5; letGo(); sweep(); falls=[]; bubble=null; confetti=[]; wipe=14; touchAll(); view.cam=camGoal(); rest(); toStep(0);
 }
 function endLesson(){
-  const {go,was}=lesson; lesson=null; learned=true; try{localStorage.setItem('ten-second-mine-lesson','1')}catch{} $('lesson').hidden=true; for(const k in S)delete S[k]; Object.assign(S,was.S); for(const k in G)delete G[k]; Object.assign(G,was.G); ALL=was.ALL; paused=was.paused; letGo(); sweep(); falls=[]; bubble=null; touchAll(); view.cam=was.cam; rest(); go();
+  const {go,was}=lesson; lesson=null; learned=true; try{localStorage.setItem('ten-second-mine-lesson','1')}catch{} $('lesson').hidden=true; for(const k in S)delete S[k]; Object.assign(S,was.S); for(const k in G)delete G[k]; Object.assign(G,was.G); ALL=was.ALL; paused=was.paused; reshape(was.shape); view.left=was.left; letGo(); sweep(); falls=[]; bubble=null; touchAll(); view.cam=was.cam; rest(); go();
 }
 function toStep(k){
   lesson.k=k; lesson.t=0; lesson.ok=0; const id=DAY1[k].id, set=(r,c,q)=>{const i=r*COLS+c;G.grid[i]=G.base[i]=q;G.dmg[i]=0;touch(i)}; $('lesson').hidden=true;

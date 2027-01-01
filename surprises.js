@@ -144,7 +144,7 @@ Object.assign(TWIST,{
   season:{mood:'bad',name:'Dripstone season',line:'There is much more of it today',
     begin(){for(let r=13;r<43;r++)for(let c=0;c<COLS;c++)if(G.grid[r*COLS+c]==='.'&&solid(c,r-1)&&G.grid[(r+1)*COLS+c]==='.'&&!G.drips.some(d=>Math.abs(d.c-c)<2&&Math.abs(d.r-r)<2)&&luck()<.7)G.drips.push({c,r,y:r,vy:0,st:'hang',t:0})}},
   fog:{mood:'bad',name:'Morning fog',line:'You cannot see very far'},
-  cave:{mood:'bad',name:'Cave-in',line:'Every cave is filled with stone',nochest:1,mine(g){for(let i=TOP*COLS;i<g.length;i++)if(g[i]==='.')g[i]=i<26*COLS?'s':'h'}},
+  cave:{mood:'bad',name:'No more caves',line:'Every cave is filled with stone',nochest:1,mine(g){for(let i=TOP*COLS;i<g.length;i++)if(g[i]==='.')g[i]=i<26*COLS?'s':'h'}},
   disco:{name:'Disco',line:'The mine has a dance floor now'},
   film:{name:'Silent movie',line:'Nobody has invented color yet'},
   candy:{name:'Candy mine',line:'Please do not lick the walls'},
@@ -164,7 +164,7 @@ function rehearse(col,lvl){                    // a pretend run down one column,
   }
   Object.assign(inp,{mx:0,my:0,jump:false,dig:false}); hook=loud; return G.run;
 }
-function practice(k,lvl=3){
+function practice(k,lvl=3){reshape('plain');
   if(S.mode!=='try'){if(arcade())leave();aside=JSON.stringify(S)}
   Object.assign(S,NEW(),{mode:'try',portal:4,loop:7,mine:{...MINE,lava:0}}); ALL=home(); G.res=null; G.old=[]; const cols=[4,2,6].sort(()=>Math.random()-.5), runs=cols.map(c=>rehearse(c,lvl));
   G.old=runs.slice(); Object.assign(S,{lvl,best:runs[0],tnt:1,have:{w:0,s:0,i:0,c:0,k:0}}); G.twist=k; fresh(); G.st='ready'; hook('ready');

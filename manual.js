@@ -1,7 +1,7 @@
 /* Me, Myself & Mine: the instruction manual.
    Every picture is a small scene that keeps moving, painted with the game's own blocks and characters,
    so it always looks like the real thing. A picture is 9 blocks wide and 3 blocks high. */
-const FH=48, [plotC,plot]=mk(AW,FH), [dimC,dim]=mk(AW,FH), [airC,airX]=mk(AW,FH), beds=new Map(); let tank=null;
+const PAGEW=AW, FH=48, [plotC,plot]=mk(PAGEW,FH), [dimC,dim]=mk(PAGEW,FH), [airC,airX]=mk(PAGEW,FH), beds=new Map(); let tank=null;
 const WARM='#ffe2b0', AQUA='#4fc9bd', COLD='#6fc6de', RED='#f0705f', FLAME='#ffb768';
 const puddle={q:null,t:0}, spill={q:null,t:0};
 const part=(t,a,b)=>clamp((t-a)/(b-a),0,1), stride=t=>'run'+(t>>1&7);
@@ -12,26 +12,26 @@ function bed(r0,...rows){                      // a few rows of mine, painted on
   const grid=Array.from({length:COLS*ROWS},(_,i)=>{const r=i/COLS|0;return r<TOP?'.':r<14?'d':r<26?'s':'h'}), lvl=S.lvl, gems=[];
   rows.forEach((row,n)=>[...row].forEach((k,c)=>{grid[(r0+n)*COLS+c]=k;if(k==='c')gems.push([c*U+8,n*U+8,28,AQUA])}));
   tank=tank||sheets(); try{S.lvl=4;for(let r=Math.max(0,r0-1);r<Math.min(ROWS,r0+4);r++)for(let c=0;c<COLS;c++)paint(c,r,grid,tank)}finally{S.lvl=lvl}        // in the manual, every ore shines
-  const [land,g]=mk(AW,FH), [glow,s]=mk(AW,FH), day=r0<TOP, top=r0*U, was=[view.eye,midY]; view.eye=AW/2; midY=top+FH/2; g.translate(0,-top);
-  if(!day)slice(g,wallC,1,WM,top,FH,true); slice(g,tank.dusk[0],1,0,top,FH,true); for(let n=6;n>0;n--)slice(g,n>3?tank.far[0]:tank.rim[0],n/6.6,EDGE2,top,FH); g.drawImage(tank.land[0],0,top,AW,FH,0,top,AW,FH); s.drawImage(tank.glow[0],0,top,AW,FH,0,0,AW,FH); [view.eye,midY]=was;
-  if(day)g.drawImage(tuftC,0,0,AW,14,0,TOP*U-14.4,AW,12);
+  const [land,g]=mk(PAGEW,FH), [glow,s]=mk(PAGEW,FH), day=r0<TOP, top=r0*U, was=[view.eye,midY]; view.eye=PAGEW/2; midY=top+FH/2; g.translate(0,-top);
+  if(!day)slice(g,wallC,1,WM,top,FH,true); slice(g,tank.dusk[0],1,0,top,FH,true); for(let n=6;n>0;n--)slice(g,n>3?tank.far[0]:tank.rim[0],n/6.6,EDGE2,top,FH); g.drawImage(tank.land[0],0,top,PAGEW,FH,0,top,PAGEW,FH); s.drawImage(tank.glow[0],0,top,PAGEW,FH,0,0,PAGEW,FH); [view.eye,midY]=was;
+  if(day)g.drawImage(tuftC,0,0,PAGEW,14,0,TOP*U-14.4,PAGEW,12);
   const out={land,glow,gems,day}; beds.set(key,out); return out;
 }
 let aired=false;
 function lay(b,behind){
   level(plot); plot.globalAlpha=1; plot.globalCompositeOperation='source-over';
   if(b.day){
-    if(!aired){aired=true;sky(airX,AW,FH,.3,30,40,4);airX.imageSmoothingEnabled=true;const c=skyAt(.3);[[0,.5,.4],[1,.24,.52],[2,.05,.62]].forEach(([n,a,k])=>airX.drawImage(tinted(HILLS3[n],c[3],a),0,0,AW,86,0,35-86*k,AW,86*k))}
+    if(!aired){aired=true;sky(airX,PAGEW,FH,.3,30,40,4);airX.imageSmoothingEnabled=true;const c=skyAt(.3);[[0,.5,.4],[1,.24,.52],[2,.05,.62]].forEach(([n,a,k])=>airX.drawImage(tinted(HILLS3[n],c[3],a),0,0,PAGEW,86,0,35-86*k,PAGEW,86*k))}
     plot.drawImage(airC,0,0);
   }
   if(behind)behind(); plot.drawImage(b.land,0,0); return b;
 }
 function shade(b,lamps,amb='#5d5880'){          // darkness, and the light of every lamp in three steps
-  dim.globalCompositeOperation='source-over'; dim.fillStyle=amb; dim.fillRect(0,0,AW,FH); dim.globalCompositeOperation='lighter';
+  dim.globalCompositeOperation='source-over'; dim.fillStyle=amb; dim.fillRect(0,0,PAGEW,FH); dim.globalCompositeOperation='lighter';
   for(const [x,y,r,c] of [...lamps,...b.gems])if(r>1)for(const [q,a] of [[.86,.22],[.6,.3],[.36,.42]]){dim.globalAlpha=a;disc(dim,x,y,r*q,c)} dim.globalAlpha=1;
   plot.globalCompositeOperation='multiply'; plot.drawImage(dimC,0,0); plot.globalCompositeOperation='source-over'; plot.globalAlpha=.8; plot.drawImage(b.glow,0,0); plot.globalAlpha=1;
 }
-const lift=(q,square)=>{q.setTransform(1.2,0,0,1.2,0,0);q.globalAlpha=1;q.imageSmoothingEnabled=false;if(square)q.drawImage(plotC,48,0,48,48,0,0,240,240);else q.drawImage(plotC,0,0,AW,FH,0,0,720,240)};
+const lift=(q,square)=>{q.setTransform(1.2,0,0,1.2,0,0);q.globalAlpha=1;q.imageSmoothingEnabled=false;if(square)q.drawImage(plotC,48,0,48,48,0,0,240,240);else q.drawImage(plotC,0,0,PAGEW,FH,0,0,720,240)};
 const veil=(q,t,len)=>{const a=Math.max(1-t/9,1-(len-t)/9);if(a>0){q.globalAlpha=a;q.fillStyle='#1f131e';q.fillRect(0,0,720,240);q.globalAlpha=1}};       // hides the jump back to the start
 
 /* ---------- the actors ---------- */
@@ -157,6 +157,18 @@ const SHOW={
     for(let k=0;k<3;k++){const d=t-(40+k*24);if(d>0&&d<18){const u=ease(d/18),c=ICON.i;q.drawImage(c,Math.round(lerp(86,86,u)-c.w*3),Math.round(lerp(-30,118,u)-c.h*3),c.w*6,c.h*6)}}
     if(!full)frame(40,186); mine3?frame(520,160,'Next up'):frame(290,166,full?'Buy it!':'Next up'); drift(q,'Iron pickaxe!',373,110,t,220,50,'#a8f5c0',70);
   },1],
+  flee:[240,(q,t)=>{                          // Cave-in: the mine comes down behind you
+    const b=lay(bed(20,'sssssssss','.........','sssssssss')), x=lerp(50,132,t/240), xf=lerp(.2,5.9,t/240); cascade(plot,xf,t,0,3,0,.6); man(x,32,{pose:stride(t)}); shade(b,[[x+3,22,60,WARM],[xf*U+10,22,34,'#b9addf']]); lift(q);
+  },1],
+  break:[300,(q,t)=>{
+    const d=chain(part(t,20,250)*4,'sish',4), on=t>20&&t<250, xf=lerp(-.4,d.x/U-1.5,part(t,0,290)), b=lay(bed(20,'sssssssss','....'+d.row+'.','sssssssss')); cascade(plot,xf,t,0,3,0,.6); d.crack(); man(d.x,32,{dig:on&&d.dig,swing:t,pose:on&&!d.dig?stride(t):'idle'});
+    [...'sish'].forEach((k,n)=>{const at=Math.ceil(20+(n+.68)*57.5);chips(k,72+n*16,24,t,at,10);loot(k==='h'?'s':k,72+n*16,24,d.x,23,t,at+2)}); shade(b,[[d.x+3,22,60,WARM],[xf*U+10,22,34,'#b9addf']]); lift(q); drift(q,'Iron pickaxe!',520,64,t,122,46,'#ffd84d',80);
+  },1],
+  guide:[300,(q,t)=>{
+    const d=chain(part(t,10,250)*3,'sis',5), on=t>10&&t<250, xf=lerp(-1,2.2,part(t,0,300)), x=Math.min(d.x-15,lerp(26,110,part(t,10,150))), b=lay(bed(20,'sssssssss','.....'+d.row+'.','sssssssss')); cascade(plot,xf,t,0,3,0,.6); d.crack();
+    man(d.x,32,{set:'ghost',dig:on&&d.dig,swing:t,pose:on&&!d.dig?stride(t):'idle',alpha:.94}); man(x,32,{pose:on&&x<d.x-15.5?stride(t):'idle'}); [...'sis'].forEach((k,n)=>{const at=Math.ceil(10+(n+.68)*80);chips(k,88+n*16,24,t,at,10);if(k==='i')loot(k,88+n*16,24,d.x,22,t,at+2)});
+    shade(b,[[x+3,22,54,WARM],[d.x,22,40,COLD],[xf*U+10,22,30,'#b9addf']]); lift(q); const at=Math.ceil(10+1.68*80); if(t>at+4&&t<at+70)bulb(q,'Mine!',d.x*5+10,46);
+  },1],
   order:[340,(q,t)=>{                         // the padlocks fall one by one
     lay(bed(4,...MEADOW)); lift(q); q.fillStyle='rgba(26,15,25,.3)'; q.fillRect(0,0,720,240);
     [['Escape','#ffcf3f','#d8902a',-1],['Endless','#a8f5c0','#55b87c',96],['Chase','#ffab9c','#d0605a',222]].forEach(([n,c,lo,at],i)=>{
@@ -266,8 +278,9 @@ const MANUAL=[
   {id:'escape',name:'Escape',c:'#ffd84d',show:[['clock','Dig for 10 seconds. Then time snaps back and the mine refills.'],['race','Past you digs the same way. Win and keep it all, lose and keep half.'],['gate','Build all ten portal pieces in as few loops as you can.']]},
   {id:'endless',name:'Endless',c:'#a8f5c0',show:[['maps','Every 10 seconds, the portal drops you in a brand-new mine.'],['target','It\u2019s hungry. Feed it enough ore, and next time it wants more.'],['hearts','Feed it too little or die, and it eats a heart. You have three.']]},
   {id:'chase',name:'Chase',c:'#ffab9c',show:[['shadows','Every run you finish comes after you and does just what you did.'],['head','Your head start shrinks every loop. One touch ends the game.'],['moves','Ore you dig turns up somewhere else, so keep finding new paths.']]},
-  {id:'more',name:'Good to know',c:'#ffe9a0',show:[['next','After every loop, a gold frame shows what to get next.'],['pause','Pause whenever you like. It saves your game, even in the middle of a loop.'],['order','Escape opens Endless, and Endless opens Chase. You can also skip ahead.']]},
-  {id:'tools',name:'Tools',c:'#8df0ff',show:[['picks','Better pickaxes reach better ore: coal, then iron, then crystal.'],['robot','The robot chops trees for you. Its drill arm digs up coal and iron.'],['gear','The magnet pulls in ore. The warp jumps you to past you.']],note:'Endless and Chase have no shop. There, tools upgrade as you dig.'},
+  {id:'cave',name:'Cave-in',c:'#c9b8ff',show:[['flee','Run to the right! Everything behind you comes down.'],['break','Dig through what is in the way. Ore makes your pickaxe better.'],['guide','Try the same mine again. You keep your pickaxe, and past you digs the way.']]},
+  {id:'more',name:'Good to know',c:'#ffe9a0',show:[['next','After every loop, a gold frame shows what to get next.'],['pause','Pause whenever you like. It saves your game, even in the middle of a loop.'],['order','Each mode opens the next one. You can also skip ahead.']]},
+  {id:'tools',name:'Tools',c:'#8df0ff',show:[['picks','Better pickaxes reach better ore: coal, then iron, then crystal.'],['robot','The robot chops trees for you. Its drill arm digs up coal and iron.'],['gear','The magnet pulls in ore. The warp jumps you to past you.']],note:'Only Escape has a shop. In the other modes, tools upgrade as you dig.'},
   {id:'mine',name:'In the mine',c:'#f0b878',show:[['chest','Chests take a second to open. The loot is yours, win or lose.'],['bats','Digging wakes the bats. Catch one for 10 points.'],['knobs','The settings change what is in the mine, for each mode.']]},
   {id:'lava',name:'Lava',c:'#ff8a6a',show:[['pocket','Lava glows in the rock. Dig into it and it pours out, so run!'],['toes','Your boots can take a thin layer. But it scares you, and you drop some ore.'],['deep','Deep lava kills you. So does lava pouring down on you.']]},
   {id:'danger',name:'Watch out!',c:'#e7c8ff',show:[['drip','Dripstone shakes before it falls. Get out from under it!'],['smash','Dig into dripstone from above or from the side to smash it.']]},
@@ -283,10 +296,11 @@ function turnTo(n){
   reading.pics=[...$('leaf').querySelectorAll('canvas')].map((c,i)=>[c.getContext('2d'),SHOW[all[i][0]]]);
   $('dots').innerHTML=MANUAL.map((_,i)=>`<i${i===reading.n?` style="background:${p.c}"`:''}></i>`).join(''); $('dots').setAttribute('aria-label',`Page ${reading.n+1} of ${MANUAL.length}`); drawLeaf();
 }
-function drawLeaf(){
+function drawLeaf(){borrow(paintLeaf)}
+function paintLeaf(){
   for(const [q,s] of reading.pics){if(!s){q.fillStyle='#3a2738';q.fillRect(0,0,720,240);continue}const[len,play,cut]=s,t=CALM?Math.round(len*.45):reading.t%len;play(q,t);if(cut&&!CALM)veil(q,t,len)}
 }
 function openManual(id){
-  while(wallAt<ROWS*U)paintWall(wallAt+8); reading={n:0,t:0,pics:[]}; $('manual').hidden=false; turnTo(MANUAL.findIndex(p=>p.id===id)); $('manual').focus({preventScroll:true});
+  borrow(()=>{while(wallAt<ROWS*U)paintWall(wallAt+8)}); reading={n:0,t:0,pics:[]}; $('manual').hidden=false; turnTo(MANUAL.findIndex(p=>p.id===id)); $('manual').focus({preventScroll:true});
 }
 function closeManual(){reading=null;$('manual').hidden=true}

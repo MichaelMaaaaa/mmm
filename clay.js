@@ -6,14 +6,14 @@
 /* ---------- helpers ---------- */
 const TAU=Math.PI*2, clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const U=16, AW=COLS*U, LP=5;                  // art units per block, art units across, screen units per art unit
+const U=16, LP=5; let AW=COLS*U, VW=AW;       // art units per block, screen units per art unit, art units across the mine and across the screen
 /* how big the pixels are. A block is 16 of them across in the coarsest look, as in the first 8-bit games, 24 in the middle one and 32 in the finest, about what a
    Super Nintendo showed. Everything is drawn by code, so the whole game can be made again at any of the three */
 const LOOKS={coarse:1,middle:1.5,fine:2}; let look2='middle'; try{const v=new URLSearchParams(location.search).get('pixels')||localStorage.getItem('ten-second-mine-pixels');if(LOOKS[v])look2=v}catch{}
 const R=LOOKS[look2], SIMPLE=R<2;                // R: real pixels per art unit. SIMPLE: fewer tones, calmer patterns
 /* a canvas measured in art units. Whoever draws it can ignore how fine it really is */
 const mk=(w,h,r=R)=>{const c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);c.R=r;c.w=w;c.h=h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,0,0);return[c,g]};
-const level=g=>{const r=g.canvas.R||1;g.setTransform(r,0,0,r,0,0)};                // back to plain art units, whatever was turned or moved
+const level=g=>{const r=g.canvas.R||1;g.setTransform(r,0,0,r,-(g.dx||0)*r,0)};                // back to plain art units, whatever was turned or moved
 { const P=CanvasRenderingContext2D.prototype, real=P.drawImage;
   P.drawImage=function(c,a,b,d,e,f,g,h,i){
     const r=c.R; if(!r)return arguments.length===3?real.call(this,c,a,b):arguments.length===5?real.call(this,c,a,b,d,e):real.call(this,c,a,b,d,e,f,g,h,i);
