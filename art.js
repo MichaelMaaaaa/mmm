@@ -617,6 +617,7 @@ function props(g,a,b){
       const last=G.grid[i+COLS]!=='w', first=G.grid[i-COLS]!=='w', dy=last?-STANDS+.6:0; if(last)under(g,X+8,Y+15,8,.8); g.drawImage(trunk(r,last),X-2,Y+dy);
       const d=G.dmg[i]/K.w.hp; if(d>0){const n=Math.ceil(d*6*R), left=G.you.x*U<X+8;for(let q=0;q<n;q++){const h=Math.max(.5,(n-q)/R*1.35),x=left?X+3.6+q/R:X+12.2-q/R;fx(g,x,Y+9-h/2,1/R,h,q>n-3?'#4f2c1e':q%3?'#f4d59f':'#dcb27a');fx(g,x,Y+9-h/2-1/R,1/R,1/R,'#2e1812')}}
       if(first){const t=TREES[G.twist==='gold'?'y':'g'][c>4?1:0];g.drawImage(t,fine(X+8-33+Math.sin(sw*.025+c)*.9),Y-32)}
+    }else if(r<TOP&&k==='s'){under(g,X+8,Y+15,10,.9);g.drawImage(BOULDER[0],X-4,Y+16-19-STANDS+.5);                 // the ground is painted from the grass down, so a rock on top of it is a thing of its own
     }else if(k==='q'){const d=G.dmg[i]/K.q.hp,j=d>0&&!CALM?Math.sin(sw*1.1)*(d>.6?1:.6):0;under(g,X+8,Y+15,8.5);g.drawImage(CHEST[0],fine(X+1+j),Y+5-STANDS-(d>.75&&sw%6<3?1:0));
     }else if(k==='t'){
       const first=G.grid[i-COLS]!=='t', last=G.grid[i+COLS]!=='t'; if(last)under(g,X+8,Y+15,6,.8); g.drawImage(last?TIMBER.foot:TIMBER.post,X+3.5,Y-(last?STANDS:0));

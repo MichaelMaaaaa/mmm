@@ -13,8 +13,8 @@ const DAY1=[
   {id:'round',say:'A round takes 10 seconds. Dig!',how:['Right thumb: push down and hold','Push down and hold','Hold the mouse below you, or the down arrow key'],coach:[1,0,1]},
   {id:'back',say:'Time jumps back'},
   {id:'keep',say:'The mine is full again',how:'But what you dug is still yours!',tap:1},
-  {id:'past',say:'That one is you, one round ago',how:'It digs the same way again. Get more than it does!',tap:1},
-  {id:'goal',say:'That is the whole game',how:'Better pickaxes first, then ten portal pieces!',tap:1}
+  {id:'past',say:'That one is you, one round ago',how:'It digs the same way again. Get more!',tap:1},
+  {id:'goal',say:'That is the whole game',how:'Better pickaxes first, then the portal!',tap:1}
 ];
 /* the nearest tree that's still standing, and whether your arms are long enough for it */
 const treeNext=()=>[1,7].filter(c=>G.grid[(TOP-1)*COLS+c]==='w').sort((a,b)=>Math.abs(a+.5-G.you.x)-Math.abs(b+.5-G.you.x))[0]??7, treeBy=()=>Math.abs(treeNext()+.5-G.you.x)<reach()-.08;
