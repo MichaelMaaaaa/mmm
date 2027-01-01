@@ -106,6 +106,19 @@ function moveY(p,dy){
 }
 
 /* ---------- digging ---------- */
+/* one thumb: you only say where to go (px and py, or 0 and 0), and the pickaxe does the rest. Ore in reach comes first, then whatever is in the way.
+   It leaves ore alone that sits next to lava, unless you push toward it */
+function selfDig(px,py){
+  const p=G.you, far=reach(), n=Math.hypot(px,py)||1, hot=i=>[i-COLS,i+COLS,i-1,i+1].some(j=>G.grid[j]==='l'||wet(j%COLS,j/COLS|0)>0); let best=null, near=far; px/=n; py/=n;
+  for(let r=Math.max(0,Math.floor(p.y-far));r<=p.y+far&&r<ROWS;r++)for(let c=Math.max(0,Math.floor(p.x-far));c<=p.x+far&&c<COLS;c++){
+    const i=r*COLS+c, k=G.grid[i]; if(!ORE.includes(k)&&!(k==='q'&&!px&&!py)||locked(k))continue; const dx=c+.5-p.x, dy=r+.5-p.y, d=Math.hypot(dx,dy)||1;
+    if(d<near&&(dx*px+dy*py>d*.7||!hot(i))&&sight(dx/d,dy/d,far)===i){best=[dx/d,dy/d];near=d}
+  }
+  if(!best){
+    const c=Math.floor(p.x), r=Math.floor(p.y), s=Math.sign(px); if(py>.6)best=[0,1]; else if(py<-.6&&solid(c,r-1))best=[0,-1]; else if(Math.abs(px)>.5&&solid(Math.floor(p.x+s*.8),r))best=[s,0];
+  }
+  if(best){p.aim=best;inp.dig=true} return !!best;
+}
 function sight(dx,dy,far){                    // the first block in a direction
   const p=G.you;
   for(let k=.2;k<=far;k+=.08){
@@ -489,7 +502,7 @@ function tick(){
     if(G.rt<=0){
       G.twist='';
       if(arcade()){const[up,made]=grow();if(G.ahead)ALL=G.ahead;twist();fresh();G.st='run';hook('start');if(up)hook('level',up);if(made)hook('made',made)}
-      else{fresh();G.st=S.mode==='try'?'tried':'panel';hook(G.st)}
+      else{fresh();G.st=S.mode==='try'?'tried':S.mode==='lesson'?'taught':'panel';hook(G.st)}
     }
   }else if(G.st==='escape'){
     if(++G.hold>ESCAPE){G.st='end';hook('end')}
@@ -505,6 +518,13 @@ const SHOP={
   tnt:{cost:()=>TNT,get:()=>S.tnt++},
   magnet:{cost:()=>S.magnet?null:MAGNET,get:()=>S.magnet=1},
   warp:{cost:()=>S.warp?null:WARP,get:()=>S.warp=1}};
+/* what to work toward next. Anything you can pay for without touching what the next pickaxe costs comes first, then the pickaxes, because each one opens up new ore, and then the portal.
+   lack is what's still missing for it. tests/advice.js checks that listening to this makes for a good game */
+function nextUp(){
+  const pick=PICK[S.lvl], spare=c=>c&&Object.keys(c).every(k=>S.have[k]>=c[k]+(pick?.[k]||0)), of=id=>{const cost=SHOP[id].cost()||{},lack={};for(const k in cost)if(S.have[k]<cost[k])lack[k]=cost[k]-S.have[k];return{id,cost,lack}};
+  if(pick&&can(pick))return of('pick'); if(S.lvl&&spare(PORTAL[S.portal]))return of('portal'); if(S.lvl&&S.bot<BOT.length&&(!S.bot||S.lvl>1)&&S.portal<8&&spare(BOT[S.bot]))return of('bot');
+  return of(S.lvl<3?'pick':'portal');
+}
 function buy(id){
   const c=SHOP[id].cost(); if(G.st!=='panel'||!c||!can(c))return false;
   for(const k in c)S.have[k]-=c[k];

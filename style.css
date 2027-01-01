@@ -85,8 +85,11 @@ button[hidden]{display:none}
 #have{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 4px}
 #have li{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:5px;padding:8px 2px;background:#3a2738;box-shadow:0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018,inset 0 3px 0 #543c52}
 #have b{font-size:29px;font-weight:400;line-height:.8}
+#have .many{font-size:22px}
 #have span{grid-column:1/-1;justify-self:center;height:20px;font-size:22px;color:#a8f5c0}
 .cols{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+#mapBox{position:relative}
+#mapGlow{position:absolute;left:4px;top:4px;pointer-events:none;animation:glimmer .9s steps(3,end) infinite alternate}
 #map{display:block;margin:4px;box-shadow:0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
 #shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .card{grid-column:1/-1;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;min-height:66px;padding:6px 10px 10px 8px;background:#8df0ff;box-shadow:inset 0 -5px 0 #45b3cc,inset 0 4px 0 #dcfbff,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
@@ -106,6 +109,24 @@ button[hidden]{display:none}
 .cost{display:grid;gap:3px}
 .cost em{display:flex;align-items:center;gap:6px;font-style:normal;font-size:26px}
 .card:disabled .lack{color:#ffab9c}
+/* choosing how to steer, and the first pickaxe: a sheet over the sky, so you can try things out below it */
+#lesson{inset:0 0 auto 0;gap:12px;padding:16px 16px 18px;background:#1f131e;box-shadow:0 4px 0 #0e070d;text-shadow:0 3px 0 #1c1018}
+#lesson[hidden]{display:none}
+#lTitle{margin:0;font-size:34px;line-height:1;font-weight:400;color:#ffd84d;text-align:center}
+#lBody{display:grid;gap:12px}
+#lNote{font-size:21px;line-height:1.05;text-align:center;color:#ecdbe2;text-wrap:balance}
+#lGo{align-self:center;font-size:28px;min-height:48px;text-shadow:none}
+.way{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;min-height:62px;margin:0 4px;padding:5px 10px 9px 6px;text-align:left;text-shadow:none;background:#4a3548;color:#ecdbe2;box-shadow:inset 0 -5px 0 #382637,inset 0 3px 0 #624a5f,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
+.way img{display:block;width:92px;height:52px}
+.way span{display:grid;gap:2px}
+.way b{font-weight:400;font-size:27px;line-height:.95}
+.way small{font-size:19px;line-height:1}
+.way[aria-pressed=true]{background:#ffcf3f;color:#2b1720;box-shadow:inset 0 -5px 0 #d8902a,inset 0 3px 0 #ffeaa0,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
+/* what to work toward next glows: the thing itself, the ore that's still missing, and where that ore is */
+.goal,#have .need{position:relative}
+.goal::after,#have .need::after{content:"";position:absolute;inset:-9px;border:5px solid #ffd84d;pointer-events:none;animation:glow .9s steps(3,end) infinite alternate}
+.tag{position:absolute;z-index:1;left:6px;top:-20px;padding:0 8px 4px;font-style:normal;font-size:20px;line-height:1;color:#2b1720;background:#ffd84d}
+.card.goal:disabled small{color:#ffe07a}
 #next{position:sticky;bottom:0;display:grid;gap:3px;justify-items:center;font-size:35px;line-height:.95;padding:8px 18px 13px}
 .nudge .card:not(:disabled):first-child{animation:nudge .7s ease-in-out infinite alternate}
 
@@ -172,8 +193,10 @@ button[hidden]{display:none}
 #speaks{margin-bottom:10px}
 #tongue{grid-template-columns:repeat(2,96px);margin:0}
 #tongue button{font-size:25px}
-#pixels{grid-template-columns:repeat(3,1fr);margin:2px 0 6px}
-#pixels button{display:grid;justify-items:center;gap:2px;padding:6px 0 9px;font-size:23px}
+#hands img{width:69px;height:40px}
+#handsLine{margin:0 0 8px}
+.trio{grid-template-columns:repeat(3,1fr);margin:2px 0 6px}
+.trio button{display:grid;justify-items:center;gap:2px;padding:6px 0 9px;font-size:23px}
 #pixels img{width:72px;height:66px;object-fit:cover;object-position:50% 78%}
 .pick i{display:inline-block;margin:4px 0 0;padding:1px 7px 3px;font-size:17px;font-style:normal;line-height:1;color:#2b1720;background:#e6d6df}
 .pick i.good{background:#a8f5c0}
@@ -188,8 +211,8 @@ button[hidden]{display:none}
 .knob b{display:block;font-size:26px;font-weight:400;line-height:.95}
 .knob small{display:block;margin-top:3px;font-size:19px;line-height:1;color:#cdbac6}
 #mineNote{display:none}
-.pick .sw{width:58px;padding:4px 0 9px;background:#a8f5c0;box-shadow:inset 0 -5px 0 #55b87c,inset 0 3px 0 #e6ffee,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
-.seg button[aria-pressed=false],.pick .sw[aria-checked=false]{color:#cdbac6;background:#4a3548;box-shadow:inset 0 -5px 0 #382637,inset 0 3px 0 #624a5f,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
+.pick .sw,.set .sw{min-height:44px;margin:4px;font-size:23px;color:#2b1720;text-shadow:none;width:58px;padding:4px 0 9px;background:#a8f5c0;box-shadow:inset 0 -5px 0 #55b87c,inset 0 3px 0 #e6ffee,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
+.seg button[aria-pressed=false],.sw[aria-checked=false]{color:#cdbac6;background:#4a3548;box-shadow:inset 0 -5px 0 #382637,inset 0 3px 0 #624a5f,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
 .seg button[aria-pressed=true]{background:#ffcf3f;box-shadow:inset 0 -5px 0 #d8902a,inset 0 3px 0 #ffeaa0,0 -4px 0 #0e070d,0 4px 0 #0e070d,-4px 0 0 #0e070d,4px 0 0 #0e070d}
 #tour,#copyPicks,#defaults{display:block;width:calc(100% - 8px);margin:14px 4px 4px;font-size:32px}
 #picksText{display:block;width:100%;margin-top:12px;padding:10px;border:0;font-family:inherit;font-size:20px;line-height:1.15;color:#fff6e6;background:#33222f;resize:none}
@@ -282,8 +305,20 @@ h1{font-size:38px}
 #vName{font-size:44px}
 #verdict{gap:8px}
 }
+/* the narrowest phones: numbers with two and three digits still fit their box */
+@media(max-width:350px){
+#have{gap:9px;margin:0 4px}
+#have li{padding:5px 0;column-gap:2px}
+#have img{width:19px!important;height:auto!important}
+#have b{font-size:25px}
+#have .many{font-size:18px}
+#have .need::after{inset:-8px;border-width:4px}
+.tag{top:-17px;font-size:17px;padding:0 7px 3px}
+}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 @keyframes nudge{to{transform:scale(1.035)}}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(255,216,77,.5)}to{border-color:#fff3c4;box-shadow:0 0 0 6px rgba(255,216,77,.5)}}
+@keyframes glimmer{to{opacity:.3}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 
 /* Chinese: the small print grows a little, because its characters are made of more squares */

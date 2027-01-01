@@ -324,7 +324,7 @@ function seeArt(name,a,b,c,d,e,f){
 }
 
 /* ---------- once per step ---------- */
-const camGoal=()=>{if(reel)return reel.cam;const v=view.H/80;if(G.st==='title')return TOP*U-view.H/LP*.63;return clamp(G.you.y-v*.42+(G.st==='run'?clamp(G.you.vy*.05,-1,1):0),-2.4,ROWS-v+5)*U};           // a little past the bottom, so you're never under your thumbs
+const camGoal=()=>{if(reel)return reel.cam;const v=view.H/80;if(lesson&&inStep('hands'))return TOP*U-view.H/LP*.7;if(G.st==='title')return TOP*U-view.H/LP*.63;return clamp(G.you.y-v*.42+(G.st==='run'?clamp(G.you.vy*.05,-1,1):0),-2.4,ROWS-v+5)*U};           // a little past the bottom, so you're never under your thumbs
 function artTick(){
   view.clock++; for(const k of ['squash','mood','flip','bump','gbump','edge','show'])view[k]=k==='squash'?view[k]*.8:Math.max(0,view[k]-1);
   view.shake*=.86; view.flash*=.86; view.cam+=(camGoal()-view.cam)*(G.st==='rewind'||view.quick-->0?.45:.16);

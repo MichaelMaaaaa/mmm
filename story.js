@@ -36,7 +36,7 @@ function clockAt(g,x,y,t,cracks){
 /* ---------- running a film ---------- */
 const SCREENS=['title','panel','over','manual','paused'];
 function playReel(id,then){
-  const film=FILMS[id], open=SCREENS.filter(n=>!$(n).hidden); for(const n of open)$(n).hidden=true;
+  if(id==='escape')takeRuns(); const film=FILMS[id], open=SCREENS.filter(n=>!$(n).hidden); for(const n of open)$(n).hidden=true;
   reel={id,film,then,open,t:0,k:0,said:0,idle:0,clock:0,quick:false,was:{G:{...G},cam:view.cam},gate:0,swirl:1,day:.3,cam:0,lens:[1,AW/2],cut:-99,full:false,big:[],food:[],fx:{get day(){return reel.day},lamps:o=>film.lamps?.(o,reel.t),glow:g=>film.glow?.(g,reel.t)}};
   Object.assign(G,{st:'story',grid:film.mine(),dmg:new Float32Array(COLS*ROWS),rival:null,hunt:[],bats:[],drips:[],bombs:[],bot:null,army:null,opens:[],lava:null,moved:null,twist:'',t:0,
     you:{x:4.5,y:TOP-HH,vx:0,vy:0,f:1,ground:true,coyote:0,walk:0,aim:[1,0],tgt:-1,swing:0,nag:-99,eek:-99}});
@@ -54,13 +54,37 @@ function reelTick(){                           // a scene plays to its end and t
 }
 const spelled=()=>reel.said*1.3>=reel.film.lines[reel.k][1].length;
 function tapReel(x,y){                         // a tap shows the whole sentence first, and then goes on. The corner skips the rest
-  if(!reel||reel.clock<24)return; if(x>470&&y<110){endReel();return} if(!spelled()){reel.said=999;return}
+  if(!reel||reel.clock<24)return; if(x>470&&y<110){endReel();return} if(reel.ask&&x<470&&y>view.H-88){skipFilm(reel.id,!skipReels.has(reel.id));return} if(!spelled()){reel.said=999;return}
   const end=sceneEnd(); reel.quick=true; while(reel.t<end-1)step3(); reel.quick=false; sweep(); if(reel.k+1>=reel.film.lines.length){endReel();return}
   reel.k++; reel.said=reel.idle=0; step3(); focus(reel.t); view.cam=reel.cam;
 }
 function focus(t){const [z,x,y]=reel.film.lens(t);reel.lens=[z,x];reel.cam=aimAt(y*U)}
-/* before your first game of a mode comes its film, and then the game itself */
-const meet=(mode,go)=>{if(seenReels.has(mode))return go();wake();playReel(mode,()=>{seenReels.add(mode);try{localStorage.setItem('ten-second-mine-seen',JSON.stringify([...seenReels]))}catch{}go()})};
+/* before every game of a mode comes its film, unless you ticked the box to skip it from now on. "Try again" goes straight back into the game */
+const skipReels=new Set(); try{for(const m of JSON.parse(localStorage.getItem('ten-second-mine-skip'))||[])skipReels.add(m)}catch{}
+const skipFilm=(m,on)=>{on?skipReels.add(m):skipReels.delete(m);try{localStorage.setItem('ten-second-mine-skip',JSON.stringify([...skipReels]))}catch{}};
+const meet=(mode,go)=>{wake();if(skipReels.has(mode))return go();playReel(mode,()=>{seenReels.add(mode);try{localStorage.setItem('ten-second-mine-seen',JSON.stringify([...seenReels]))}catch{}go()});reel.ask=true};
+
+/* ---------- two real runs for the film: the game's own rules play them once, so what you see is what the game does ---------- */
+const SHOWN=['ddddddddd','dddkddddd','dddkddkdd','dddsdddkd','dssissdds','ssiissssd','ssssksssi','ssissssis','sssisssss','hssssshsk','hhihhhhih','hhhkhhhhh','hhihhhhih','hhhihhihh','hhkhhhhhh','hhhihhhch','hhihhhiih'];      // the mine in the film, from the grass down
+const shownMine=()=>{const g=Array.from({length:COLS*ROWS},(_,i)=>{const r=i/COLS|0,c=i%COLS;return r<TOP?r>1&&(c===1||c===7)?'w':'.':r<14?'d':r<26?'s':r<ROWS-1?'h':'b'});SHOWN.forEach((row,n)=>[...row].forEach((k,c)=>g[(TOP+n)*COLS+c]=k));return g};
+const WAYS=[[[3,7],[3,8],[3,10],[3,11],[2,11],[4,12],[2,13],[3,14],[2,16],[3,17],[2,18],[3,19],[2,20],[3,21],[2,22]],[[6,8],[7,9],[8,12],[7,13],[7,14],[8,15],[7,16],[7,18],[6,19],[7,21],[7,22],[6,22]]];
+const follow=L=>{let n=0;return i=>{const p=G.you;while(n<L.length&&G.grid[L[n][1]*COLS+L[n][0]]==='.')n++;if(n>=L.length)return;const[c,r]=L[n],dx=c+.5-p.x,dy=r+.5-p.y,d=Math.hypot(dx,dy);if(d<2.5&&sight(dx/d,dy/d,2.6)===r*COLS+c){p.aim=[dx/d,dy/d];i.dig=true}else if(Math.abs(dx)>.35){i.mx=Math.sign(dx);if(solid(Math.floor(p.x+i.mx*.8),Math.floor(p.y))){p.aim=[i.mx,0];i.dig=true}}else{p.aim=[0,1];i.dig=true}}};
+let takes=null;
+function takeRuns(){
+  if(takes)return takes; const was={S:{...S},G:{...G},ALL,hook}, mine=shownMine(); hook=()=>{};
+  const out=WAYS.map(way=>{
+    Object.assign(S,NEW(),{lvl:3,loop:4,mine:{...MINE,lava:0,drips:0,bats:0,chest:0}}); ALL=mine.join(''); G.twist=''; fresh(); G.drips=[]; G.st='run'; const go=follow(way), sum=[];
+    while(G.t<RUN){Object.assign(inp,{mx:0,my:0,jump:false,dig:false,px:null,soft:false});go(inp);step();G.hurt='';G.t++;sum.push([G.score,G.got.k,G.got.i,G.got.s])}
+    const o=G.run; return{...o,sum,cam:o.y.map((_,n)=>{const a=Math.max(0,n-45),b=Math.min(o.y.length,n+46);let v=0;for(let q=a;q<b;q++)v+=o.y[q];return v/(b-a)})};
+  });
+  Object.assign(inp,{mx:0,my:0,jump:false,dig:false}); for(const k in S)delete S[k]; Object.assign(S,was.S); for(const k in G)delete G[k]; Object.assign(G,was.G); ALL=was.ALL; hook=was.hook; return takes={mine,runs:out};
+}
+/* the mine after n steps of the first run and m steps of the second */
+function dugBy(n,m){
+  const gone=new Set(), {mine,runs}=takes; [n,m].forEach((q,j)=>runs[j].ev.forEach(([a,i])=>{if(a<=q)gone.add(i)}));
+  for(const o of runs)for(const [,i] of o.ev){const k=gone.has(i)?'.':mine[i],old=G.grid[i];if(old===k)continue;G.grid[i]=k;touch(i);if(k==='.'&&!reel.quick){crumbs(i,old,6);if(reel.t%3===0)chime('dig',old)}}
+}
+const asRun=(o,n,set)=>{const m=Math.max(0,n-1),x=o.x[n]*U,y=o.y[n]*U,f=o.f[n]||1,tgt=o.g[n]??-1,[tx,ty]=tgt>=0?mid(tgt):[0,0],vy=(o.y[n]-o.y[m])*60;return{x,y,set,f,lvl:3,pose:pose((o.x[n]-o.x[m])*60,vy,strideOf(o.x[n],f),Math.abs(vy)<.7),dig:tgt>=0,ang:Math.atan2(ty-y,tx-x),swing:reel.t}};
 
 /* ---------- the actors ---------- */
 const actor=(g,x,y,o)=>{under(g,x,y+HH*U-.2,6.2,o.alpha??1);miner(g,x,y,{set:'you',f:1,lvl:4,pose:'idle',swing:0,ang:0,...o})};
@@ -69,23 +93,36 @@ const breathe=(n=0)=>{const t=view.clock+n;return t%150<7?'blink':t%96<48?'idle'
 const glint=(x,y,n,c)=>stars(x,y,n,c,2);
 
 const FILMS={
-  /* you find a clock, you break time, and now there are two of you */
+  /* the whole game in six sentences: time breaks, ten seconds of digging, back again with a full bag, better pickaxes, past you, and the way out */
   escape:{
-    end:620, lines:[[0,'Deep down, you find a strange crystal clock.'],[170,'You hit it. Time breaks.'],[264,'Now it snaps back every 10 seconds.'],[376,'And a past you stays behind. It wants the ore too.'],[488,'Only the portal can get you out. Build it!']],
-    says:[[84,160,'you','Mine!'],[396,440,'ghost','Mine!'],[444,484,'you','No, mine!']],
-    mutter:(k,n)=>k===3?n%180<20?null:n%180<95?['ghost',n%360<180?'No, mine!':'Mine! Mine!',1]:n%180<105?null:['you',n%360<180?'Mine!':'MINE!',1]:null,       // they can go on like this for hours
-    mine:()=>bareMine((put,open)=>{open(TOP,CAVE-2,3,3);open(CAVE,CAVE+3,1,7);put('c',[CAVE+4,1],[CAVE+4,7],[CAVE+1,0],[CAVE-1,6],[CAVE+3,8]);put('i',[CAVE-1,1],[CAVE+5,4],[CAVE+2,8]);put('k',[CAVE-2,5],[CAVE,8]);put('s',[8,1]);put('k',[9,6]);put('i',[11,8])}),
-    lens:t=>keys2([[0,1.7,76,CAVE+2.2],[226,1.7,76,CAVE+2.2],[240,1,72,CAVE+2.1],[264,1,72,CAVE+2.1],[350,1,72,4],[374,1.7,73,4.6],[486,1.7,73,4.6],[512,1.2,72,3.9],[600,1.2,72,3.9]],t),
+    end:1556, T:[0,352,642,792,1044,1384], SPEED:2.2,
+    lines:[[0,'You broke time! It jumps back every 10 seconds.'],[352,'So a round takes 10 seconds. Dig up all you can!'],[642,'Then the mine is full again. You keep what you dug.'],[792,'Buy better pickaxes with it. They dig deeper.'],[1044,'Past you digs too. Get more, or you keep only half.'],[1384,'Build all ten portal pieces, and you\u2019re out!']],
+    says:[[84,160,'you','Mine!'],[1070,1130,'ghost','Mine!'],[1478,1524,'you','Bye!']],
+    mutter:(k,n)=>k===4?n%180<20?null:n%180<95?['ghost',n%360<180?'No, mine!':'Mine! Mine!',1]:n%180<105?null:['you',n%360<180?'Mine!':'MINE!',1]:null,       // they can go on like this for hours
+    mine(){const g=shownMine(), open=(r0,r1,c0,c1)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g[r*COLS+c]='.'}, put=(k,...L)=>{for(const[r,c]of L)g[r*COLS+c]=k}; open(TOP,CAVE-2,3,3);open(CAVE,CAVE+3,1,7);put('c',[CAVE+4,1],[CAVE+4,7],[CAVE+1,0],[CAVE-1,6],[CAVE+3,8]);put('i',[CAVE-1,1],[CAVE+5,4],[CAVE+2,8]);put('k',[CAVE-2,5],[CAVE,8]); return g},
+    ROOMS:[['k',10,'d',2],['i',18,'s',3],['c',31,'h',4]],        // what each better pickaxe gets you: the ore, how deep, the rock, the pickaxe
+    at(t){const T=this.T;let k=T.length-1;while(t<T[k])k--;return[k,t-T[k]]},
+    step(d){return Math.min(RUN-1,Math.max(0,Math.round(d*this.SPEED)))},
+    back(t){const[k,d]=this.at(t);return t>=264&&t<350||k===2&&d>=16&&d<86}, now(t){const[k,d]=this.at(t);return k===1?this.step(d):k===2?Math.round((RUN-1)*(1-clamp((d-16)/70,0,1))):0},
+    lens(t){
+      const[k,d]=this.at(t), run=takes.runs[0], high=y=>Math.max(4.3,y-.4);
+      if(k===0)return keys2([[0,1.7,76,CAVE+2.2],[226,1.7,76,CAVE+2.2],[240,1,72,CAVE+2.1],[264,1,72,CAVE+2.1],[350,1,72,4]],t); if(k<3)return[crispZoom(1.3),60,high(run.cam[this.now(t)])];
+      if(k===3){const r=this.ROOMS[Math.min(2,d/84|0)][1];return[crispZoom(1.5),66,r+1.1]} if(k===4){const n=this.step(d);return[1,72,high((run.cam[n]+takes.runs[1].cam[n])/2)]} return keys2([[0,1,72,3.9],[2000,1,72,3.9]],d);
+    },
     where(t){                                  // where you are, how you look and which way you face
-      const F=standOn(CAVE+4), X=3.5*U; if(t<14)return{x:X,y:standOn(CAVE-1),dig:true,ang:Math.PI/2,swing:t+3}; if(t<34)return{x:X,y:standOn(CAVE-1)+80*((t-14)/20)**2,pose:'fall'};
+      const F=standOn(CAVE+4), X=3.5*U, [k,d]=this.at(t); if(t<14)return{x:X,y:standOn(CAVE-1),dig:true,ang:Math.PI/2,swing:t+3}; if(t<34)return{x:X,y:standOn(CAVE-1)+80*((t-14)/20)**2,pose:'fall'};
       if(t<170){const u=part(t,124,152),x=X+11*u;return{x,y:F-hop(t,84,3),pose:hop(t,84,3)>1?'jump':u>0&&u<1?gait(x):breathe()}}
       if(t<226)return{x:X+11,y:F,dig:true,ang:-.32,swing:t-172}; if(t<264){const u=part(t,226,262);return{x:X+11-13*ease(u),y:F-Math.sin(Math.min(1,u*1.2)*Math.PI*.6)*20,pose:'eek',f:1}}
-      if(t<352){const u=ease(part(t,264,350));return{x:lerp(X-2,X,Math.min(1,u*3)),y:lerp(F-19,standOn(TOP),u),pose:'fall',f:1}}
-      return{x:X,y:standOn(TOP)-hop(t,446,2)-hop(t,570,1,6),pose:hop(t,446,2)>1||hop(t,570)>1?'jump':breathe()};
+      if(k===0){const u=ease(part(t,264,350));return{x:lerp(X-2,4.5*U,u),y:lerp(F-19,standOn(TOP),u),pose:'fall',f:1}}
+      if(k<3){const n=this.now(t);if(this.back(t))return{...asRun(takes.runs[0],n,'you'),pose:'fall',dig:false};return n<1&&k===2?{x:4.5*U,y:standOn(TOP)-hop(d,96,2),f:1,pose:hop(d,96,2)>1?'jump':breathe()}:k===2?{...asRun(takes.runs[0],n,'you'),pose:breathe(),dig:false}:asRun(takes.runs[0],n,'you')}
+      if(k===3){const q=d%84,r=this.ROOMS[Math.min(2,d/84|0)],F2=standOn(r[1]+2),x=2.3*U+U*part(q,42,50),dig=q>12&&q<38||q>50&&q<76;return{x,y:F2,f:1,lvl:r[3],dig,ang:.05,swing:q,pose:dig?'idle':q>=42&&q<50?gait(x):breathe()}}
+      if(k===4){const n=this.step(d);return n<RUN-1?asRun(takes.runs[1],n,'you'):{x:takes.runs[1].x[n]*U,y:takes.runs[1].y[n]*U-hop(d,292,3),f:-1,lvl:3,pose:hop(d,292,3)>1?'jump':breathe()}}
+      if(d<92)return{x:3.2*U,y:standOn(TOP)-hop(d,80,1,6),f:1,pose:hop(d,80)>1?'jump':breathe()}; const u=part(d,92,140); return{x:lerp(3.2*U,GATE[0],ease(u)),y:lerp(standOn(TOP),GATE[1],ease(u))-Math.sin(u*Math.PI)*18,pose:'jump',f:1,size:Math.max(.05,1-.92*ease(part(d,112,140)))};
     },
+    ghost(t){const[k,d]=this.at(t);if(k===4){const n=this.step(d),o=asRun(takes.runs[0],n,'ghost');return n<RUN-1?o:{...o,pose:breathe(40),dig:false,f:1}}return k===5?{x:5.9*U,y:standOn(TOP),f:-1,lvl:3,set:'ghost',pose:breathe(40)}:null},
     play(t){
-      const o=this.where(t); lead(o.x,o.y); reel.day=t<350?lerp(1.02,.06,part(t,286,350)):lerp(.06,.3,part(t,350,600));
-      reel.gate=t<492?0:Math.min(10,1+Math.floor((t-492)/7)); reel.swirl=ease(part(t,562,592)); const cx=6.1*U, cy=(CAVE+4)*U-19;
+      const o=this.where(t), [k,d]=this.at(t); lead(o.x,o.y,o.f||1); const cx=6.1*U, cy=(CAVE+4)*U-19;
+      reel.day=k===0?t<286?1.02:lerp(1.02,.06,part(t,286,350)):k<3?lerp(.06,1.02,this.now(t)/RUN):k===4?lerp(.06,1.02,this.step(d)/RUN):.2; reel.gate=k===5?Math.min(10,Math.floor(d/7)):0; reel.swirl=k===5?ease(part(d,70,92)):0;
       if(t<14)G.dmg[(CAVE-1)*COLS+3]=t/14*7; if(t===14){unblock(CAVE-1,3,'h',12);puff(56,(CAVE-1)*U+8,6);chime('drop')} if(t===34){puff(o.x,(CAVE+4)*U,9);view.shake=2;chime('land')} if(t===84)chime('mine');
       if(t<226&&t%46===30)glint(cx+rnd1(12),cy+rnd1(12),3,'#d9fffb');
       if(t>=172&&t<226&&(t-172)%10===4){const n=(t-176)/10;glint(cx-14,cy+4,7,'#a6fff0');for(let q=0;q<3;q++)bit(cx-12,cy+rnd1(5),-Math.random()*1.4,-Math.random()*1.4,30,'c',2+q%2,'chip');view.shake=2;chime('tap',n)}
@@ -93,18 +130,31 @@ const FILMS={
         for(let n=0;n<13;n++){const a=n/13*TAU+.3,v=1.5+hash(n,5,73)*2.4;reel.big.push({x:cx+Math.cos(a)*8,y:cy+Math.sin(a)*10,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.5,a:a+1.57,va:rnd1(.18),n:n%4===3?3:n%3})}
         stars(cx,cy,60,'#d9fffb',3.4); wave(cx,cy,'#ffffff',74,34); wave(cx,cy,'#6fe6ff',110,48); wave(cx,cy,'#ffd84d',52,28); flare(cx,cy,[.5,1,.98],2.2,70,14); view.shake=9; reel.cut=t; chime('break');
       }
-      if(t===264)chime('back'); if(t>=264&&t<350){if(t%2)bit(o.x+rnd1(7),o.y+rnd1(8),0,1.4,18,t%4===1?'#aef3ff':'#ffffff',1,'spark')}
-      if(t===351){for(let r=TOP;r<CAVE+4;r++)for(let c=0;c<COLS;c++)if(G.grid[r*COLS+c]==='.')G.grid[r*COLS+c]=r<14?'d':r<26?'s':'h';touchAll();puff(o.x,TOP*U,6)}
-      if(t===380){wave(5.7*U,GATE[1]+27,'#6fe6ff',26,26);wave(5.7*U,GATE[1]+27,'#ffffff',15,18);flare(5.7*U,GATE[1]+27,[.42,.85,1],1.2,34);glint(5.7*U,GATE[1]+27,20,'#aef3ff');chime('echo')} if(t===396)chime('his'); if(t===444)chime('no');
-      if(t>=492&&t<562&&(t-492)%7===0){const n=(t-492)/7,[x,y]=pieceAt(n);glint(x,y,8,'#d9fffb');wave(x,y,'#7df0dc',15,16);chime('stone',n)} if(t===562){flare(GATE[0],GATE[1],[.5,1,.95],1.8,60,10);wave(GATE[0],GATE[1],'#d9fffb',60,34);chime('open')}
+      if(t===264||k===2&&d===16)chime('back'); if(this.back(t)&&t%2)bit(o.x+rnd1(7),o.y+rnd1(8),0,1.4,18,t%4===1?'#aef3ff':'#ffffff',1,'spark');
+      if(t===350){G.grid=takes.mine.slice();touchAll();puff(o.x,TOP*U,6)}
+      if(k===1||k===2)dugBy(this.now(t),-1); if(k===2&&d===88){puff(4.5*U,TOP*U,7);chime('land')}
+      if(k===3&&d<252){                        // three rooms, each deeper than the last
+        const q=d%84, [ore,r,rock,lvl]=this.ROOMS[d/84|0], I=c=>(r+1)*COLS+c; if(d%84===0){G.grid=takes.mine.slice();for(let y=r-2;y<r+4;y++)for(let c=0;c<COLS;c++)G.grid[y*COLS+c]=rock;for(const y of [r,r+1])for(const c of [1,2,3])G.grid[y*COLS+c]='.';for(const [y,c] of [[r+1,4],[r+1,5],[r+1,6],[r,5],[r+2,7]])G.grid[y*COLS+c]=ore;G.dmg.fill(0);touchAll();reel.cut=t;flare(2.3*U,(r+1.4)*U,[1,.92,.6],1.3,30,6);chime('stone',d/84|0)}
+        for(const [c,a,b] of [[4,12,38],[5,50,76]]){if(q>a&&q<b)G.dmg[I(c)]=(q-a)/(b-a)*K[ore].hp;if(q===b){unblock(r+1,c,ore,10);pop([(c+.5)*U,(r+1)*U],`+${K[ore].v}`,KCOL[ore],60,46);chime('dig',ore);if(ore==='c'){flare((c+.5)*U,(r+1.5)*U,[.5,1,.95],1.2,26,6);wave((c+.5)*U,(r+1.5)*U,'#74f7e4',22,22)}}}
+      }
+      if(k===4){if(d===0){G.grid=takes.mine.slice();G.dmg.fill(0);touchAll();reel.cut=t}dugBy(this.step(d),this.step(d));if(d===Math.ceil((RUN-1)/this.SPEED)){stars(o.x,o.y,34,'#ffe07a',2.8);wave(o.x,o.y,'#ffe07a',46,30);chime('open')}}
+      if(k===5){if(d===0){G.grid=takes.mine.slice();touchAll();reel.cut=t}if(d>0&&d<=70&&d%7===0){const n=d/7-1,[x,y]=pieceAt(n);glint(x,y,8,'#d9fffb');wave(x,y,'#7df0dc',15,16);chime('stone',n)}if(d===70){flare(GATE[0],GATE[1],[.5,1,.95],1.8,60,10);wave(GATE[0],GATE[1],'#d9fffb',60,34)}if(d===92)chime('leap');if(d===140){flare(GATE[0],GATE[1],[.5,1,.95],2,40,10);wave(GATE[0],GATE[1],'#ffffff',56,24);glint(GATE[0],GATE[1],30,'#d9fffb')}}
     },
     act(g,t){
-      const o=this.where(t); if(t<226)clockAt(g,6.1*U,(CAVE+4)*U,reel.clock,t<176?0:Math.min(6,1+Math.floor((t-176)/10))); else if(t<352)for(const b of reel.big){g.save();g.globalAlpha=1-part(t,300,350);g.translate(fine(b.x),fine(b.y));g.rotate(b.a);g.drawImage(RUBBLE[b.n],-8,-8);g.restore()}
-      if(t>378){const u=part(t,380,396);actor(g,5.7*U,standOn(TOP)-hop(t,398,2)-hop(t,574,1,6),{set:'ghost',f:-1,alpha:.9*u,lvl:3,pose:hop(t,398,2)>1||hop(t,574)>1?'jump':breathe(40)})}
-      if(t>=264&&t<350)for(const q of [9,6,3]){const e=this.where(t-q);miner(g,e.x,e.y,{set:'ghost',pose:'fall',f:1,lvl:0,swing:0,alpha:.32-q*.025})} actor(g,o.x,o.y,o);
+      const o=this.where(t), q=this.ghost(t), [k,d]=this.at(t); if(t<226)clockAt(g,6.1*U,(CAVE+4)*U,reel.clock,t<176?0:Math.min(6,1+Math.floor((t-176)/10))); else if(t<352)for(const b of reel.big){g.save();g.globalAlpha=1-part(t,300,350);g.translate(fine(b.x),fine(b.y));g.rotate(b.a);g.drawImage(RUBBLE[b.n],-8,-8);g.restore()}
+      if(q)actor(g,q.x,q.y,{alpha:.92,...q}); if(this.back(t))for(const a of [9,6,3]){const e=this.where(Math.max(0,t-a));miner(g,e.x,e.y,{set:'ghost',pose:'fall',f:1,lvl:0,swing:0,alpha:.32-a*.025})}
+      if(o.size<1){if(k===5&&d<140){g.save();g.translate(fine(o.x),fine(o.y));g.scale(o.size,o.size);miner(g,0,0,{set:'you',f:1,lvl:4,pose:'jump',swing:0});g.restore()}}else actor(g,o.x,o.y,o);
     },
-    lamps(o,t){if(t<226)o.push([6.1*U,(CAVE+4)*U-19,[.42,1,.95],1.02+Math.sin(t*.1)*.06]);if(t>380)o.push([5.7*U,standOn(TOP),[.42,.85,1],.7])},
-    spot(who,t){return who==='ghost'?[5.7*U,standOn(TOP)-hop(t,398,2)]:[this.where(t).x,this.where(t).y]}
+    lamps(o,t){const q=this.ghost(t);if(t<226)o.push([6.1*U,(CAVE+4)*U-19,[.42,1,.95],1.02+Math.sin(t*.1)*.06]);if(q)o.push([q.x,q.y,[.42,.85,1],.7])},
+    spot(who,t){const q=who==='ghost'?this.ghost(t):this.where(t);return q&&[q.x,q.y]},
+    over(t){                                   // the clock, the bag, the pickaxes, the score and the portal pieces
+      const[k,d]=this.at(t), low=view.H-378, tick2=s=>text(s.toFixed(1),360,214,120,s<3?'#ff8a7a':GOLD), bag=(L,hot)=>{const w=430,x=360-w/2;box(x-6,low-6,w+12,112,INK);box(x,low,w,100,hot?'#7a642a':'#3a2738');['k','i','s'].forEach((k2,n)=>{icon(ICON[k2],x+52+n*142,low+50,6);text(`${L[n]}`,x+88+n*142,low+68,56,hot?GOLD:CREAM,'left')})};
+      if(k===1){const n=this.step(d);tick2(10-(n+1)/60);bag(takes.runs[0].sum[n].slice(1))}
+      if(k===2){const n=this.now(t),done=d>=86;tick2(d<16?0:10-n/60);bag(takes.runs[0].sum[RUN-1].slice(1),!done||CALM||(d>>3&1)||reel.idle>40);if(done&&d>94)text('Still yours!',360,low-26,62,GOLD)}
+      if(k===3){const at=Math.min(2,d/84|0)+1;for(let n=0;n<4;n++){const x=130+n*154,on=n<=at;box(x-62,118,124,124,INK);box(x-54,126,108,108,n===at?'#ffcf3f':on?'#7a642a':'#3a2738');ctx.globalAlpha=on?1:.32;icon(ICON['pick'+(n+1)],x,180,5.4);ctx.globalAlpha=1}}
+      if(k===4){const n=this.step(d),[a,b]=takes.runs.map(o=>o.sum[n][0]),end=n>=RUN-1;tick2(10-(n+1)/60);icon(mug('you'),74,172,4.6);text(`${b}`,128,196,76,GOLD,'left');icon(mug('ghost'),646,172,4.6);text(`${a}`,592,196,76,ICE,'right');if(end&&d>284)text('You win! Keep it all',360,low+30,66,GOLD)}
+      if(k===5){icon(ICON.portal,268,170,8);text(`${reel.gate}/10`,322,204,96,'#8ff7e6','left')}
+    }
   },
   /* the portal works, more or less. It is also hungry, which is what the targets are for */
   endless:{
@@ -209,7 +259,7 @@ const wrapped=(s,room)=>{                      // one row if it fits, or else tw
   for(let n=1;n<W.length;n++){const a=W.slice(0,n).join(gap),b=W.slice(n).join(gap),d=Math.max(wide(a),wide(b));if(han&&(d>room||/^[，。！？：、…]/.test(b)))continue;const e=d-(han&&/[，。！？：]$/.test(a)?300:0);if(e<far){far=e;best=[a,b]}} return best;
 };
 function drawReel(){                           // the bars above and below, the words, and what to tap
-  const t=reel.t, film=reel.film, y=view.H-236; if(reel.id==='escape'&&t>=264&&t<350){box(0,84,720,y-84,'rgba(70,170,225,.26)');for(const x of [318,402]){ctx.fillStyle=INK;arrow(x,view.H*.2,-1,46);ctx.fillStyle=CREAM;arrow(x,view.H*.2,-1,34)}}
+  const t=reel.t, film=reel.film, y=view.H-236; if(film.back?.(t)){box(0,84,720,y-84,'rgba(70,170,225,.26)');for(const x of [318,402]){ctx.fillStyle=INK;arrow(x,view.H*.2,-1,46);ctx.fillStyle=CREAM;arrow(x,view.H*.2,-1,34)}}
   film.over?.(t); const c=t-reel.cut; if(!CALM&&c>=0&&c<9&&!reel.idle){ctx.globalAlpha=[.9,.9,.6,.6,.4,.4,.2,.2,.1][c];box(0,0,720,view.H,film.flash?.(t)||'#e9fcff');ctx.globalAlpha=1}
   const talk=(who,s,k)=>{const q=film.spot(who,t);if(!q)return;const [X,Y]=q[0]===null?q.slice(1):onScreen(...q);balloon(s,X,Y,who,k)};
   for(const [a,b,who,s] of film.says)if(t>=a&&t<b)talk(who,s,Math.min(1,(t-a)/5+.3)*Math.min(1,(b-t)/5+.2)); if(reel.idle){const m=film.mutter?.(reel.k,reel.idle);if(m)talk(...m)}
@@ -218,4 +268,5 @@ function drawReel(){                           // the bars above and below, the 
   rows.forEach((r,n)=>{text(r.slice(0,Math.max(0,left)),56,y+(rows.length>1?78:108)+n*66,58,CREAM,'left','',0);left-=r.length+1});
   if(spelled()&&(view.clock%50<32||CALM)){text('Tap',622,view.H-18,40,GOLD,'right','',0);ctx.fillStyle=GOLD;const d=LP/R;for(let i=0;i<5;i++)ctx.fillRect(onGrid(650-(5-i)*d),onGrid(view.H-40+i*d),(5-i)*2*d,d)}
   if(reel.clock>24)text('Skip intro',692,56,38,'#dccbd5','right','',0);
+  if(reel.ask&&reel.clock>24){const on=skipReels.has(reel.id),q=view.H-62;box(30,q,40,40,'#dccbd5');box(35,q+5,30,30,on?GOLD:'#2b1b33');if(on){ctx.fillStyle=INK;for(const[x,y]of[[2,4],[3,5],[4,6],[5,5],[6,4],[7,3],[8,2]])ctx.fillRect(35+x*3-1,q+3+y*3,3,6)}text('Skip it from now on',84,view.H-30,38,'#dccbd5','left','',0)}
 }

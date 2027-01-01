@@ -28,7 +28,7 @@ function fillPicks(){                          // the surprises that work in thi
   markSettings();
   hangEmblems();
 }
-function markSettings(){ const W=mine();
+function markSettings(){ const W=mine(), film=!skipReels.has(page); $('introSw').textContent=film?'On':'Off'; $('introSw').setAttribute('aria-checked',film);
   for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.m===page); for(const b of $('knobs').querySelectorAll('.seg button'))b.setAttribute('aria-pressed',+b.dataset.v===W.mine[b.parentNode.dataset.mine]);
                         // show what's on and off
   for(const row of $('picks').querySelectorAll('.pick')){const on=!W.off.has(row.dataset.k),b=row.querySelector('.sw');row.classList.toggle('off',!on);b.textContent=on?'On':'Off';b.setAttribute('aria-checked',on)}
@@ -40,7 +40,11 @@ function markSettings(){ const W=mine();
 const PIXELS=[['coarse','Chunky'],['middle','Medium'],['fine','Fine']];
 const fillPixels=()=>{$('pixels').innerHTML=PIXELS.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===look2}"><img alt="" src="${modelAt(LOOKS[k],wear,'idle').toDataURL()}">${n}</button>`).join('')};
 $('pixels').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.p===look2||paused&&!safeNow)return;try{localStorage.setItem('ten-second-mine-pixels',b.dataset.p);location.reload()}catch{const u=new URL(location.href);u.searchParams.set('pixels',b.dataset.p);location.replace(u)}};
-function openSettings(at){wake();fillPixels();showMix();if(!$('picks').children.length)fillSettings();markSettings();$('picksText').hidden=true;$('copyPicks').textContent='Copy my choices';$('forget').textContent='Erase my progress';$('forget').dataset.sure='';$('title').hidden=true;$('settings').hidden=false;$('sBody').scrollTop=at??0;$('settings').focus({preventScroll:true})}
+/* rings that follow, rings that stay, or one thumb */
+const fillSteering=()=>{$('hands').innerHTML=HANDS.map(([k,n])=>`<button type="button" data-h="${k}" aria-pressed="${k===hands}"><img alt="" src="${HANDPIC[k]||(HANDPIC[k]=handPic(k).toDataURL())}">${n}</button>`).join('');$('handsLine').textContent=HANDS.find(h=>h[0]===hands)[2]};
+$('hands').onclick=e=>{const b=e.target.closest('button');if(b){setHands(b.dataset.h);fillSteering()}};
+$('introSw').onclick=()=>{skipFilm(page,!skipReels.has(page));markSettings()};
+function openSettings(at){wake();fillSteering();fillPixels();showMix();if(!$('picks').children.length)fillSettings();markSettings();$('picksText').hidden=true;$('copyPicks').textContent='Copy my choices';$('forget').textContent='Erase my progress';$('forget').dataset.sure='';$('title').hidden=true;$('settings').hidden=false;$('sBody').scrollTop=at??0;$('settings').focus({preventScroll:true})}
 function closeSettings(){$('settings').hidden=true;if(!paused)showTitle()}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===page)return;page=b.dataset.m;$('picksText').hidden=true;fillPicks();$('sBody').scrollTop=0};
 $('knobs').onclick=e=>{const b=e.target.closest('button');if(b){mine().mine[b.parentNode.dataset.mine]=+b.dataset.v;markSettings()}};

@@ -1,5 +1,6 @@
 /* Me, Myself & Mine: the race display, screens, thumbs and the main loop. */
 const $=i=>document.getElementById(i), cv=$('view'), ctx=cv.getContext('2d');
+let lesson=null;                               // the practice for somebody new, while it's running (lesson.js): k is the step, t how long it has been going on
 let scale=1, sharp=2, finest=4, zoom=1, touchy=matchMedia('(pointer:coarse)').matches, wipe=0, readyFor=0;
 const INK='#1c1018', CREAM='#fff6e6', GOLD='#ffd84d', ICE='#8df0ff', ROSE='#ffab9c', MINT='#a8f5c0';
 
@@ -92,15 +93,21 @@ const tri=(x,y,up,r)=>{const n=Math.round(r*1.7/(LP/R));for(let i=0;i<n;i++){con
 const COINS=new Map(), coin=(r,cols,t=1.2)=>{const key=r+cols.join()+t;let c=COINS.get(key);if(!c){const q=r/LP,s=Math.ceil(q)*2+2,m=mk(s,s),o=s/2,[rim,body,lit,low]=cols;if(lit){disc(m[1],o,o,q,rim);disc(m[1],o,o,q-t,low);disc(m[1],o,o-.75,q-t-.25,body);disc(m[1],o-q*.36,o-q*.46,q*.24,lit,q*.14)}else{disc(m[1],o,o,q-.5,body);hoop(m[1],o,o,q,t,rim)}COINS.set(key,c=m[0])}return c}, badge=(x,y,c)=>ctx.drawImage(c,onGrid(x-c.w*LP/2),onGrid(y-c.h*LP/2),c.w*LP,c.h*LP);
 const ring=(x,y,r,a=1)=>{ctx.globalAlpha=a;badge(x,y,coin(r,['rgba(255,246,230,.85)','rgba(28,16,24,.45)']));ctx.globalAlpha=1};
 const knob=(x,y,c,k=5,a=1)=>{ctx.globalAlpha=a;badge(x,y,coin(46,[INK,CREAM,'#ffffff','#cdb9b4']));icon(c,x,y-2,k);ctx.globalAlpha=1};
-const thumbs=()=>[[176,view.H-190],[544,view.H-190]], warpAt=()=>[360,view.H-150], tntAt=()=>[360,view.H-(G.warps?282:150)];
+/* three ways to play by touch: rings that go where your thumbs land, rings that stay put, and one ring only, where the digging happens by itself */
+const HANDS=[['float','Follow','The rings go where your thumbs land.'],['fixed','Fixed','The rings stay where they are.'],['one','One thumb','Just steer. The digging happens by itself.']]; let hands='float';
+try{const h=localStorage.getItem('ten-second-mine-hands');if(HANDS.some(q=>q[0]===h))hands=h}catch{}
+const setHands=h=>{hands=h;sticks.move=sticks.dig=null;try{localStorage.setItem('ten-second-mine-hands',h)}catch{}};
+const thumbs=()=>hands==='one'?[[360,view.H-196]]:[[176,view.H-190],[544,view.H-190]], sideAt=()=>hands==='one'?630:360, warpAt=()=>[sideAt(),view.H-150], tntAt=()=>[sideAt(),view.H-(G.warps?282:150)];
 function controls(){
   const [l,r]=thumbs(), hand=ICON['pick'+S.lvl], hk=5;
   if(G.st==='ready'&&touchy){
-    const u=Math.sin(view.clock*.06), first=!S.lvl; ring(...l,104);ring(...r,104); knob(l[0]+u*52,l[1],BOOT,5); knob(r[0]+(first?u*52:u*20),r[1]+(first?0:46),hand,hk); text('Run',l[0],l[1]+152,46); text('Dig',r[0],r[1]+152,46);
+    const u=Math.sin(view.clock*.06), first=!S.lvl; ring(...l,104); knob(l[0]+u*52,l[1]+(r||first?0:Math.abs(u)*30),BOOT,5); text(r?'Run':'Steer',l[0],l[1]+152,46);
+    if(r){ring(...r,104);knob(r[0]+(first?u*52:u*20),r[1]+(first?0:46),hand,hk);text('Dig',r[0],r[1]+152,46)}
   }
   if(G.warps&&(G.st==='ready'||G.st==='run')){const[x,y]=warpAt();badge(x,y,coin(62,[INK,ICE,'#e4fdff','#3fa9c4']));icon(ICON.warp,x,y-4,5);if(!touchy)text('E',x+44,y+54,44)}
   if(S.tnt&&(G.st==='ready'||G.st==='run')){const[x,y]=tntAt();badge(x,y,coin(62,[INK,'#ffb03a','#ffe2a0','#c9701c']));icon(ICON.tnt,x,y-4,5);text(G.twist==='fuses'?'9+':`${S.tnt}`,x+48,y-26,46,GOLD);if(!touchy)text('Q',x+44,y+54,44)}
   if(G.st!=='run')return;
+  if(hands!=='float'&&touchy)[[sticks.move,l,BOOT],[sticks.dig,r,hand]].forEach(([s,at,c])=>{if(at&&!s){ring(...at,104,.55);knob(...at,c,5,.55)}});             // rings that stay put are always there
   for(const [s,c,k] of [[sticks.move,BOOT,5],[sticks.dig,hand,hk]])if(s){const z=1/zoom,x=s.ox*z,y=s.oy*z,d=Math.hypot(s.dx,s.dy)||1,m=Math.min(d,46)*z;ring(x,y,104,.8);knob(x+s.dx/d*m,y+s.dy/d*m,c,k,.92)}
 }
 function surpriseCard(){                       // a surprise introduces itself
@@ -181,9 +188,11 @@ function draw(){
   if(G.st==='title'){drawBreak();logo();return}
   if(G.st==='escape'){overlay();const h=G.hold;if(h>285){ctx.globalAlpha=clamp((h-285)/30,0,1);box(0,0,720,view.H,'#f4fffb');ctx.globalAlpha=1}return}
   if(G.st==='panel'||G.st==='over'||G.st==='tried'){drawBreak();return}
+  if(lesson){overlay();lessonControls();lessonHud();drawBreak();if(wipe>0)wipeOut();return}
   overlay(); hud(); controls(); banners(); drawBreak();
-  if(wipe>0){for(let r=0;r<view.H/60;r++)for(let c=0;c<12;c++)if(hash(c,r,9)<wipe/14)box(c*60,r*60,61,61,INK)}
+  if(wipe>0)wipeOut();
 }
+const wipeOut=()=>{for(let r=0;r<view.H/60;r++)for(let c=0;c<12;c++)if(hash(c,r,9)<wipe/14)box(c*60,r*60,61,61,INK)};
 
 /* ---------- screens ---------- */
 const pic=(c,k=3)=>`<img alt="" src="${c.toDataURL()}" style="width:${c.w*k}px;height:${c.h*k}px">`, PIC={};
@@ -195,25 +204,34 @@ const GOODS={
   tnt:{half:1,icon:()=>'tnt',name:()=>'Dynamite',what:()=>S.tnt?`You have ${S.tnt}`:'Blasts rock',show:()=>S.lvl>1||S.have.k>0||S.tnt>0},
   magnet:{half:1,icon:()=>'magnet',name:()=>'Magnet',what:()=>'Pulls ore in',show:()=>S.lvl>1},
   warp:{half:1,icon:()=>'warp',name:()=>'Warp',what:()=>'To past you',show:()=>S.lvl>1}};
+/* what to work toward next, in words: what's still missing for it */
+const oreWord=(k,n)=>NAME[k]+(k==='c'&&n>1?'s':''), lacking=(u,one,two)=>{const L=KINDS.filter(k=>u.lack[k]).map(k=>[u.lack[k],oreWord(k,u.lack[k])]);return!L.length?'':L.length<2?one(...L[0]):two(...L[0],...L[1])};
 function drawMap(){
   const m=$('map'), g=m.getContext('2d'), h=clamp($('frame').clientHeight-($('frame').clientHeight<640?300:372),225,450), k=h/(ROWS*U), w=AW*k; flush(true);
   m.width=w*2; m.height=h*2; m.style.width=w+'px'; m.style.height=h+'px'; g.scale(2*k,2*k); g.fillStyle='#8fd3e8'; g.fillRect(0,0,AW,TOP*U); g.imageSmoothingEnabled=true; g.drawImage(wallC,-WM,0); g.globalAlpha=.92; g.drawImage(now.land[0],0,0); g.globalAlpha=1;
   const far=k<.5; g.fillStyle='#4f9a44'; g.fillRect(0,TOP*U-5,AW,6); for(const c of [1,7])if(ALL[2*COLS+c]==='w'){g.fillStyle='#7a4e2c';g.fillRect(c*U+4.5,2*U,7,4*U);g.fillStyle='#2f8449';g.beginPath();g.arc(c*U+8,2*U+2,17,0,TAU);g.fill();g.fillStyle='#4fae55';g.beginPath();g.arc(c*U+5,2*U-1,12,0,TAU);g.fill()}
   for(let i=0;i<ALL.length;i++){const t=ALL[i],x=i%COLS*U,y=(i/COLS|0)*U; if(t==='l'){g.fillStyle='#ff7a24';g.fillRect(x,y,U,U);g.fillStyle='#ffd45a';g.fillRect(x,y,U,3.4)}else if(t==='t'){g.fillStyle='#c9925a';g.fillRect(x+5.5,y,5,U)}
     const c={i:locked('i')?'#a5806e':'#ff9d45',c:locked('c')?'#6a9aa8':'#74f7e4',k:'#17141f'}[t]; if(c&&far){g.beginPath();g.arc(x+8,y+8,5.4,0,TAU);g.fillStyle=t==='k'?'#8a86a0':'#1a1018';g.fill();g.beginPath();g.arc(x+8,y+8,4,0,TAU);g.fillStyle=c;g.fill()}}
+  {                                            // the ore you're short of glows, so you can see where to go
+    const q=$('mapGlow'), e=q.getContext('2d'), lack=nextUp().lack, B=[]; q.width=m.width; q.height=m.height; q.style.width=m.style.width; q.style.height=m.style.height; e.scale(2*k,2*k);
+    if(lack.w){for(let c=0;c<COLS;c++)if(ALL[2*COLS+c]==='w')B.push([c,2,1,4]);for(let i=0;i<ALL.length-COLS;i++)if(ALL[i]==='t'&&ALL[i-COLS]!=='t')B.push([i%COLS,i/COLS|0,1,2])}
+    if(lack.s){const R=Array.from({length:ROWS},(_,r)=>r).filter(r=>[...ALL.slice(r*COLS,(r+1)*COLS)].filter(k=>k==='s').length>3);if(R.length)B.push([0,R[0],COLS,R[R.length-1]-R[0]+1])}
+    for(const o of ['i','c'])if(lack[o])for(let i=0;i<ALL.length;i++)if(ALL[i]===o)B.push([i%COLS,i/COLS|0,1,1]);
+    for(const [w,c] of [[10,'#1c1018'],[5,'#ffd84d']]){e.lineWidth=w;e.strokeStyle=c;for(const[x,y,a,b]of B)e.strokeRect(Math.max(3,x*U-1),y*U-1,Math.min(AW-3,(x+a)*U+1)-Math.max(3,x*U-1),b*U+2)}
+  }
   const path=(o,c)=>{g.lineJoin='round';for(const [s,q] of [['#14232e',7],[c,3.4]]){g.strokeStyle=s;g.lineWidth=q;g.beginPath();o.x.forEach((x,n)=>{if(n%4===0)g.lineTo(x*U,o.y[n]*U)});g.stroke()}};
   if(G.res&&!G.res.win)path(G.res.run,GOLD); if(!S.best)return; path(S.best,ICE);
   g.strokeStyle='#fff'; g.lineWidth=3; const seen=new Set(); for(const[,i]of S.best.ev){const t=ALL[i];if(!ORE.includes(t)||(t==='w'&&seen.has(i%COLS)))continue;if(t==='w')seen.add(i%COLS);g.strokeRect(i%COLS*U+1.5,t==='w'?2*U:(i/COLS|0)*U+1.5,U-3,t==='w'?4*U:U-3)}
 }
 function showPanel(){
-  const r=G.res, gap=Math.abs(r.score-r.rival), first=r.first;
+  const r=G.res, gap=Math.abs(r.score-r.rival), first=r.first, up=nextUp(), short=lacking(up,(n,w)=>`Need ${n} more ${w}`,(n,w,m,v)=>`Need ${n} ${w} and ${m} ${v}`), bring=lacking(up,(n,w)=>`Bring back ${n} ${w}`,(n,w,m,v)=>`Bring back ${n} ${w} and ${m} ${v}`)||'Buy the glowing one first!';
   $('res').textContent=r.hurt?HURT[r.hurt][1]:first?`You got ${r.score}`:r.win?`You won by ${gap}`:gap?`Past you won by ${gap}`:'A tie';
   $('sub').textContent=r.twist==='stakes'?r.win?'Double it is! You keep twice as much.':'You keep nothing this time.':r.back?'You keep half. Your older run is back.':r.hurt?'You keep half of what you dug.':first?'Next loop, this run races you.':r.win?(r.stole?`${r.stole} ${r.stole>1?'steals':'steal'}! You keep everything.`:'You keep everything.'):'You keep half. The same run is waiting.';
   $('res').className=r.win?'win':'lose';
-  $('have').innerHTML=KINDS.map(k=>`<li>${img(k,25)}<b>${S.have[k]}</b><span>${(r.keep[k]||0)+(r.loot?.[k]||0)?`+${(r.keep[k]||0)+(r.loot?.[k]||0)}`:''}</span></li>`).join('');
-  $('shop').innerHTML=Object.keys(GOODS).map(id=>{const q=GOODS[id], c=SHOP[id].cost(); if(!c||!q.show())return'';const ok=can(c);
-    return`<button type="button" class="card${q.half?' half':''}" data-id="${id}"${ok?'':' disabled'}><span class="ic">${img(q.icon(),id==='pick'?40:q.half?28:34)}</span><span class="tx"><b>${q.name()}</b><small>${q.what()}</small></span><span class="cost">${KINDS.filter(k=>c[k]).map(k=>`<em class="${S.have[k]<c[k]?'lack':''}">${img(k,q.half?15:20)}${c[k]}</em>`).join('')}</span></button>`}).join('');
-  $('next').innerHTML=`Start loop ${S.loop}<small>${paceLine()}</small>`; $('panel').classList.toggle('nudge',S.loop<4&&can(PICK[S.lvl]||{x:1}));
+  $('have').innerHTML=KINDS.map(k=>`<li${up.lack[k]?' class="need"':''}>${img(k,25)}<b${S.have[k]>99?' class="many"':''}>${S.have[k]}</b><span>${(r.keep[k]||0)+(r.loot?.[k]||0)?`+${(r.keep[k]||0)+(r.loot?.[k]||0)}`:''}</span></li>`).join('');
+  $('shop').innerHTML=Object.keys(GOODS).map(id=>{const q=GOODS[id], c=SHOP[id].cost(), next=id===up.id; if(!c||!q.show())return'';const ok=can(c);
+    return`<button type="button" class="card${q.half?' half':''}${next?' goal':''}" data-id="${id}"${ok?'':' disabled'}>${next?`<i class="tag">${ok?'Buy it!':'Next up'}</i>`:''}<span class="ic">${img(q.icon(),id==='pick'?40:q.half?28:34)}</span><span class="tx"><b>${q.name()}</b><small>${next&&short||q.what()}</small></span><span class="cost">${KINDS.filter(k=>c[k]).map(k=>`<em class="${S.have[k]<c[k]?'lack':''}">${img(k,q.half?15:20)}${c[k]}</em>`).join('')}</span></button>`}).join('');
+  $('next').innerHTML=`Start loop ${S.loop}<small>${!quickest&&bring||paceLine()}</small>`; $('panel').classList.toggle('nudge',S.loop<4&&can(PICK[S.lvl]||{x:1}));
   $('panel').hidden=false; drawMap(); store();
 }
 function showOver(r){                         // the end of an Endless or Chase game
@@ -254,14 +272,14 @@ function seeUI(name,a,b,c){
 }
 /* the manual opens from the question marks. The page of each mode can also play its film */
 {const o={o:'#2b1720'}, back=['....oo','...ooo','..oooo','.ooooo','..oooo','...ooo','....oo']; $('mPrev').innerHTML=pic(sprite(back,o),4); $('mNext').innerHTML=pic(sprite(back.map(r=>[...r].reverse().join('')),o),4); $('mClose').innerHTML=pic(sprite(['oo...oo','ooo.ooo','.ooooo.','..ooo..','.ooooo.','ooo.ooo','oo...oo'],o),3)}
-$('mPrev').onclick=()=>turnTo(reading.n-1); $('mNext').onclick=()=>turnTo(reading.n+1); $('mClose').onclick=closeManual; $('mReel').onclick=()=>{const id=MANUAL[reading.n].id;closeManual();wake();playReel(id,()=>openManual(id))};
+$('mPrev').onclick=()=>turnTo(reading.n-1); $('mNext').onclick=()=>turnTo(reading.n+1); $('mClose').onclick=closeManual; $('mReel').onclick=()=>{const id=MANUAL[reading.n].id;closeManual();wake();if(id==='basics')startLesson(()=>{paused?$('paused').hidden=false:showTitle();openManual(id)});else playReel(id,()=>openManual(id))};
 document.querySelectorAll('.home').forEach(b=>b.onclick=goHome);
 document.querySelectorAll('.help').forEach(b=>b.onclick=()=>b.id==='gear'?openSettings():b.id==='dress'?openCloset():openManual('basics')); setUpBreak();
 let swipe=null; $('leaf').addEventListener('pointerdown',e=>{swipe=[e.clientX,e.clientY]});
 $('leaf').addEventListener('pointerup',e=>{if(!swipe||!reading)return;const x=e.clientX-swipe[0],y=e.clientY-swipe[1];swipe=null;if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.5)turnTo(reading.n+(x<0?1:-1))});
 
 /* a new game keeps the old one saved until its first loop is finished */
-$('play').onclick=()=>{if(HELD.escape){wake();takeUp('escape');return}const d=saved();if(d){wake();resume(d)}else meet('escape',start)}; $('anew').onclick=()=>meet('escape',()=>{restart();start()}); $('next').onclick=start;
+$('play').onclick=()=>{if(HELD.escape){wake();takeUp('escape');return}const d=saved();if(d){wake();resume(d)}else meet('escape',()=>firstDay(start))}; $('anew').onclick=()=>meet('escape',()=>firstDay(()=>{restart();start()})); $('next').onclick=start;
 setUpChapters();
 $('retry').onclick=()=>begin(S.mode); $('menu').onclick=goHome;
 $('again').onclick=()=>{$('end').hidden=true;restart();touchAll();showTitle()};
@@ -277,20 +295,22 @@ const spot=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clie
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault(); if(reel){const[X,Y]=spot(e);tapReel(X/zoom,Y/zoom);return} try{cv.setPointerCapture(e.pointerId)}catch{}
   const[x,y,w]=spot(e), [a,b]=warpAt(); touchy=e.pointerType!=='mouse'; if(G.st==='title'){const[mx,my]=meAt();if(Math.abs(x/zoom-mx)<62&&Math.abs(y/zoom-my+18)<84)openCloset();return}
+  if(lesson&&lessonTap(x/zoom,y/zoom))return;
   if(S.tnt&&(G.st==='run'||G.st==='ready')&&Math.hypot(x/zoom-tntAt()[0],y/zoom-tntAt()[1])<70){if(G.st==='run')G.lob=true;return}
   if(G.warps&&Math.hypot(x/zoom-a,y/zoom-b)<70){if(G.st==='run')G.ask=true;return}
   if(!touchy){mouse.down=true;mouse.x=x/zoom;mouse.y=y/zoom;return}
-  const side=x<w/2?'move':'dig'; if(!sticks[side])sticks[side]={id:e.pointerId,ox:x,oy:y,dx:0,dy:0};
+  const side=hands==='one'||x<w/2?'move':'dig', at=hands!=='float'&&thumbs()[side==='move'?0:1]; if(!sticks[side])sticks[side]=at?{id:e.pointerId,ox:at[0]*zoom,oy:at[1]*zoom,dx:x-at[0]*zoom,dy:y-at[1]*zoom,still:true}:{id:e.pointerId,ox:x,oy:y,dx:0,dy:0};
 });
 cv.addEventListener('pointermove',e=>{
   const[x,y]=spot(e); if(e.pointerType==='mouse'){mouse.x=x/zoom;mouse.y=y/zoom;return}
-  for(const s of [sticks.move,sticks.dig])if(s&&s.id===e.pointerId){s.dx=x-s.ox;s.dy=y-s.oy;const d=Math.hypot(s.dx,s.dy);if(d>58){const k=(d-58)/d;s.ox+=s.dx*k;s.oy+=s.dy*k;s.dx-=s.dx*k;s.dy-=s.dy*k}}      // the ring follows a thumb that drifts
+  for(const s of [sticks.move,sticks.dig])if(s&&s.id===e.pointerId){s.dx=x-s.ox;s.dy=y-s.oy;const d=Math.hypot(s.dx,s.dy);if(d>58&&!s.still){const k=(d-58)/d;s.ox+=s.dx*k;s.oy+=s.dy*k;s.dx-=s.dx*k;s.dy-=s.dy*k}}      // the ring follows a thumb that drifts
 });
 const up=e=>{if(e.pointerType==='mouse')mouse.down=false;for(const n of ['move','dig'])if(sticks[n]?.id===e.pointerId)sticks[n]=null};
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   if(reel){if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();if(e.code==='Escape'){if(reel.clock>=24)endReel()}else tapReel(0,999)}return}
   if(e.repeat||!$('settings').hidden&&e.code!=='Escape')return; if(dressing){if(e.code==='Escape')closeCloset();else if(/^Arrow/.test(e.code)){e.preventDefault();step2(e.code==='ArrowLeft'?-1:e.code==='ArrowRight'?1:e.code==='ArrowUp'?-4:4)}return} if(!$('settings').hidden){closeSettings();return} if(reading){if(e.code==='Escape')closeManual();else if(/^Arrow(Left|Right)$/.test(e.code))turnTo(reading.n+(e.code==='ArrowLeft'?-1:1));return}
+  if(lesson&&(e.code==='Escape'||/^(Enter|Space)$/.test(e.code)&&DAY1[lesson.k].tap&&e.target.tagName!=='BUTTON')){e.preventDefault();e.code==='Escape'?endLesson():lessonTap(0,999);return}
   if(paused){if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();goOn()}return} if((e.code==='Escape'||e.code==='KeyP')&&canBreak()){e.preventDefault();takeBreak();return}
   if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&'panel title over'.includes(G.st))return $({title:'play',panel:'next',over:'retry'}[G.st]).click();
   if(G.st!=='ready'&&G.st!=='run')return; if(e.code==='KeyE'&&G.st==='run')G.ask=true; if(e.code==='KeyQ'&&G.st==='run')G.lob=true; keys.add(e.code); if(/^(Arrow|Space)/.test(e.code))e.preventDefault();
@@ -303,6 +323,7 @@ function read(){
   if(sticks.move){const dx=sticks.move.dx*FX1,dy=sticks.move.dy*FY1;if(Math.abs(dx)>9)inp.mx=clamp(dx/30,-1,1);if(dy<-22)inp.jump=true;if(Math.abs(dy)>9)inp.my=clamp(dy/30,-1,1)}
   if(sticks.dig){const dx=sticks.dig.dx*FX1,dy=sticks.dig.dy*FY1,d=Math.hypot(dx,dy);if(d>9)p.aim=[dx/d,dy/d];inp.dig=true}
   if(mouse.down){inp.dig=true;inp.px=(FX1<0?720-mouse.x:mouse.x)/80;inp.py=((FY1<0?200+view.H-mouse.y:mouse.y)/LP+view.cam)/U}
+  if(hands==='one'&&!mouse.down&&!inp.dig){const s=sticks.move,on=s&&Math.hypot(s.dx,s.dy)>9;if(on&&Math.abs(s.dy)>Math.abs(s.dx)*1.6)inp.mx=0;selfDig(on?s.dx*FX1:inp.mx,on?s.dy*FY1:inp.my)}
   if(bot)bot(inp);
 }
 
@@ -319,7 +340,7 @@ function advance(){
   if(reel){reelTick();return}
   if(paused){breakTick();return}
   for(const[a,k]of[['fx','mirror'],['fy','upside']]){const to=G.twist===k&&(live2()||G.st==='rewind')?-1:1;if(view[a]!==to&&(to>0||readyFor>16||G.st!=='ready'))view[a]=clamp(view[a]+Math.sign(to-view[a])*.09,-1,1)}      // the mine turns over before your eyes
-  if(view.note&&view.note.l>0)view.note.l--;if(G.st==='ready'||G.st==='run')read();if(G.st==='ready')readyFor++;if(wipe>0)wipe--;for(const q of confetti){q.x+=q.vx+Math.sin(q.t*.1)*2;q.y+=q.vy;q.t++}tick();artTick();if(wantsBreak&&canBreak())takeBreak()}
+  if(view.note&&view.note.l>0)view.note.l--;if(G.st==='ready'||G.st==='run')read();if(G.st==='ready')readyFor++;if(wipe>0)wipe--;for(const q of confetti){q.x+=q.vx+Math.sin(q.t*.1)*2;q.y+=q.vy;q.t++}tick();artTick();if(lesson)lessonTick();if(wantsBreak&&canBreak())takeBreak()}
 let last=0, acc=0;
 let lagN=0, lagSlow=0, lagHalf=0;              // when a phone can't keep up, the picture gets simpler: first some of the depth, then the shadows, then the sharpness
 function keepUp(ms){

@@ -41,7 +41,7 @@ const eject=(fade=.06)=>{cues++;deck=stop(deck,fade)};
 function cue(id,how,wanted){                   // swap the tape: what's playing stops first, and only the newest request gets to start
   eject(); const n=cues; record(id).then(o=>{if(!ac||n!==cues||!wanted())return;const[buf,opt]=how(o);deck={id,...spin(buf,opt)}});
 }
-function rest(){if(ac&&!(deck&&deck.id==='calm'))cue('calm',o=>[forwards(o),{loop:true,v:.75}],()=>onBreak||['panel','title','ready','end','over','tried','story'].includes(G.st))}
+function rest(){if(ac&&!(deck&&deck.id==='calm'))cue('calm',o=>[forwards(o),{loop:true,v:.75}],()=>onBreak||['panel','title','ready','end','over','tried','taught','story'].includes(G.st)||!!lesson&&G.t===0)}
 function tapeStop(d){if(ac&&deck){deck.s.playbackRate.setTargetAtTime(.02,ac.currentTime,d/3);eject(d)}}             // the music winds down like a tape machine that lost its power
 function conduct(name){                       // what each moment does to the music
   if(name==='panel')record(S.lvl).then(()=>record(Math.min(4,S.lvl+1))); if(name==='buy'||name==='level')record(S.lvl); if(name==='ready'&&arcade())record(2).then(()=>record(3)).then(()=>record(4));
@@ -49,7 +49,7 @@ function conduct(name){                       // what each moment does to the mu
   if(name==='start')cue(S.lvl,o=>[forwards(o),{off:G.t/60}],()=>G.st==='run');
   else if(['finish','lap','caught','out'].includes(name))eject(.05);
   else if(name==='rewind'){const len=G.run.x.length/60;if(len>2.5)cue(G.run.lvl,o=>[backwards(o),{rate:len/(arcade()?.52:.78),v:.8,off:Math.max(0,SONG-len)}],()=>G.st==='rewind')}
-  else if(name==='escape')eject(.5); else if(name==='end')setTimeout(rest,2600); else if(name==='ready'||name==='panel'||name==='over'||name==='tried')rest();
+  else if(name==='escape')eject(.5); else if(name==='end')setTimeout(rest,2600); else if(name==='ready'||name==='panel'||name==='over'||name==='tried'||name==='taught')rest();
 }
 record(0); record('calm');
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
@@ -187,7 +187,7 @@ const omen=(k,t)=>{if(CALLS[k])CALLS[k](t)};
 
 /* ---------- every event in the game ---------- */
 const LEVEL={                                  // how loud each one plays, set by tests/levels.py
-  'chip d':1.4, 'chip s':0.4, 'chip h':0.22, 'chip k':0.36, 'chip i':0.5, 'chip c':0.98, 'chip w':0.4, 'chip t':0.5, 'chip b':0.71, 'take d':1.8, 'take s':0.45, 'take h':0.45, 'take k':0.89,
+  'bravo':2.8, 'chip d':1.4, 'chip s':0.4, 'chip h':0.22, 'chip k':0.36, 'chip i':0.5, 'chip c':0.98, 'chip w':0.4, 'chip t':0.5, 'chip b':0.71, 'take d':1.8, 'take s':0.45, 'take h':0.45, 'take k':0.89,
   'take i':0.89, 'take c':1.1, 'take w':0.63, 'take t':0.89, 'steal':1.2, 'bot take':0.57, 'broke':2.8, 'fell':0.5, 'gold':2.1, 'taken':1.3, 'hey':0.89, 'jump':0.5, 'land':4, 'foot':0.054,
   'locked':0.89, 'pull':0.79, 'warp':0.63, 'nowarp':1.3, 'flip up':1.1, 'flip down':0.89, 'lob':1.8, 'boom':0.19, 'oldboom':0.36, 'pry':1.3, 'chest':0.5, 'rattle':1.5, 'drip':1.3,
   'shatter':0.69, 'wake':1.2, 'bat':1.6, 'saw':0.16, 'level':0.56, 'made':0.63, 'rewind':1.2, 'finish win':1, 'finish comeback':1.3, 'finish first':1.1, 'finish lose':1.4, 'finish lava':1.6,
@@ -252,6 +252,7 @@ function effect(name,t,a,b,c,d,e){
     case'rumble':flutter(t,.8,210,250,9,2,1.2);several(3,i=>thud(t+i*.24,1.2,150,.14));break;
     case'worm':creak(t,.7,27,15,340,1.4);several(8,i=>clack(t+i*.085,rand(380,900),.24,.03));break;
     case'squeeze':flutter(t,.3,760,420,17,.8,1.3);clank(t+.3,230,.22,.2);thud(t+.3,2,300,.12);break;
+    case'bravo':for(const[d,v]of[[0,.5],[.13,.42],[.25,.55]]){puffOf(t+d,.045,{type:'bandpass',f:1150*rand(.96,1.04),q:1.2,v});puffOf(t+d,.016,{type:'bandpass',f:2300,q:.8,v:v*.5})}flutter(t+.06,.34,800,1500,12,.07,1);break;      // three claps and a bit of cloth in the wind
     case'pal':zip(t,1900,3100,.028,.14);zip(t+.05,2300,3700,.03,.14);break;
     case'grab':zip(t,3700,1500,.05,.09,'triangle');break;
     case'slip':suck(t,.2,240,2900,.6,1);whirl(t+.2,1500,300,.34,21,.2);break;

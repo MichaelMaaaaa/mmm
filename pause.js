@@ -33,7 +33,7 @@ function takeUp(m){                            // from the title: the game you l
 }
 
 /* ---------- the pause page. Pausing already saves, so nothing is lost if the phone closes the game ---------- */
-const canBreak=()=>!reel&&!paused&&(G.st==='run'||G.st==='ready'); let safeNow=true;
+const canBreak=()=>!reel&&!lesson&&!paused&&(G.st==='run'||G.st==='ready'); let safeNow=true;
 function takeBreak(){
   if(!canBreak()){if(!paused&&!reel&&G.st==='rewind'&&arcade())wantsBreak=true;return} wantsBreak=sureQuit=false; paused={n:0}; letGo(); safeNow=keepGame(); if(ac&&G.st==='run')eject(.1); onBreak=true; rest(); showBreak();
 }
@@ -49,7 +49,7 @@ function leaveBreak(){paused=null;onBreak=wantsBreak=false;$('paused').hidden=tr
 function quitBreak(){if(!safeNow&&!sureQuit){sureQuit=true;$('pNote').textContent='This browser does not let the game save. Tap again to quit anyway.';return}leaveBreak();goHome()}
 function breakTick(){if(paused.n&&--paused.n===0)endBreak()}
 function drawBreak(){                          // the button comes and goes by itself, and the countdown sits on top of everything
-  const on=!paused&&!reel&&(G.st==='run'||G.st==='ready'||G.st==='rewind'&&arcade()); if(on!==pauseOn){pauseOn=on;$('pause').hidden=!on}
+  const on=!paused&&!reel&&!lesson&&(G.st==='run'||G.st==='ready'||G.st==='rewind'&&arcade()); if(on!==pauseOn){pauseOn=on;$('pause').hidden=!on}
   if(paused&&paused.n){ctx.globalAlpha=.35;box(0,200,720,view.H,INK);ctx.globalAlpha=1;const u=paused.n%22/22;text(`${Math.ceil(paused.n/22)}`,360,430,Math.round(200+(CALM?0:70*u)),GOLD)}
 }
 document.addEventListener('visibilitychange',()=>{                            // somebody calls you: the game stops by itself

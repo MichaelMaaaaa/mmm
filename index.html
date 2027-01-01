@@ -56,11 +56,17 @@
       <p id="sub"></p>
       <ul id="have"></ul>
       <div class="cols">
-        <canvas id="map" role="img" aria-label="Map of the mine with the run to beat"></canvas>
+        <div id="mapBox"><canvas id="map" role="img" aria-label="Map of the mine with the run to beat"></canvas><canvas id="mapGlow" aria-hidden="true"></canvas></div>
         <div id="shop"></div>
       </div>
       <button id="next" type="button"></button>
       <div class="row"><button class="home" type="button">Menu</button><button class="help" type="button" aria-label="How to play">?</button><button class="snd" type="button" aria-label="Sound on"></button></div>
+    </section>
+    <section id="lesson" hidden>
+      <h2 id="lTitle"></h2>
+      <div id="lBody"></div>
+      <p id="lNote"></p>
+      <button id="lGo" type="button"></button>
     </section>
     <section id="end" hidden>
       <h1>You got out!</h1>
@@ -78,9 +84,13 @@
       <div id="sBody">
         <div class="set" id="speaks"><span>Language</span><div class="seg" id="tongue" role="group" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="zh" lang="zh-CN">中文</button></div></div>
         <div class="mixer"></div>
+        <div class="set"><span>Touch controls</span></div>
+        <div class="seg trio" id="hands" role="group" aria-label="Touch controls"></div>
+        <p id="handsLine"></p>
         <div class="set"><span>Pixels</span></div>
-        <div class="seg" id="pixels" role="group" aria-label="How big the pixels are"></div>
+        <div class="seg trio" id="pixels" role="group" aria-label="How big the pixels are"></div>
         <div id="tabs" role="tablist" aria-label="Game mode"></div>
+        <div class="set"><span>Intro before every game</span><button id="introSw" class="sw" type="button" role="switch" aria-label="Intro before every game"></button></div>
         <h2>In the mine<small id="mineNote"></small></h2>
         <div id="knobs"></div>
         <h2>Surprises</h2>
@@ -111,7 +121,7 @@
       <button id="vStop" type="button">Back to settings</button>
     </section>
     <section id="manual" role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1" hidden>
-      <header><h1 id="mTitle"></h1><button id="mReel" type="button" hidden>Watch intro</button><button id="mClose" type="button" aria-label="Close"></button></header>
+      <header><h1 id="mTitle"></h1><button id="mReel" type="button" hidden></button><button id="mClose" type="button" aria-label="Close"></button></header>
       <div id="leaf"></div>
       <nav><button id="mPrev" type="button" aria-label="Previous page"></button><div id="dots" role="img"></div><button id="mNext" type="button" aria-label="Next page"></button></nav>
     </section>
@@ -134,6 +144,7 @@
 <script src="pause.js"></script>
 <script src="chapters.js"></script>
 <script src="ui.js"></script>
+<script src="lesson.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

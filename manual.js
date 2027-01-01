@@ -58,10 +58,13 @@ function cap(q,x,y,s,on){                       // one key; s is a letter or a d
   if(typeof s==='string'){q.font='42px '+FACE;q.textAlign='center';q.fillStyle='#2b1720';q.fillText(s,x,y+12+d)}else wedge(q,x,y+d,s[0],s[1],12,'#2b1720');
 }
 function pad(q,x,y,art,k,dx,dy,keys){           // a thumb on the screen, or the keys on a computer
-  if(!touchy){for(const [s,a,b,on] of keys)cap(q,x+a,y+b,s,on);return}
+  if(!touchy){for(const [s,a,b,on] of keys)cap(q,x+a,y+b,s,on);return} finger(q,x,y,art,k,dx,dy);
+}
+function finger(q,x,y,art,k,dx,dy){
   const d=Math.hypot(dx,dy)||1, a=x+dx/d*36, b=y+dy/d*36, disc=(u,v,r,c)=>{q.fillStyle=c;q.beginPath();q.arc(u,v,r,0,TAU);q.fill()};
   disc(x,y,78,'rgba(28,16,24,.5)'); q.strokeStyle='rgba(255,246,230,.85)'; q.lineWidth=5; q.stroke(); disc(a,b,40,'#1c1018'); disc(a,b,34,dx||dy?'#fff6e6':'#d9cbd2'); q.drawImage(art,Math.round(a-art.w*k/2),Math.round(b-art.h*k/2),art.w*k,art.h*k);
 }
+const touchdown=(q,x,y,u)=>{if(u<=0||u>=1)return;q.globalAlpha=1-u;q.strokeStyle='#ffd84d';q.lineWidth=7;q.beginPath();q.arc(x,y,16+74*u,0,TAU);q.stroke();q.globalAlpha=1};       // here a thumb lands
 const chain=(v,kinds,from,hold=.68)=>{           // digging along a row of blocks: which one, how far through it, and where to stand
   const k=Math.min(kinds.length-1,Math.floor(v)), f=v-k, n=v>=kinds.length?kinds.length:k+(f>hold?1:0);
   return{k,f,n,x:from*U-8+U*(k+ease(part(f,hold,1))),row:[...kinds].map((c,j)=>j<n?'.':c).join(''),dig:v>0&&f<hold,crack:()=>{if(v>0&&n<=k)crack(from+k,1,f/hold)}};
@@ -90,6 +93,21 @@ const SHOW={
     shade(b,[[61,22,48,WARM],[bx,by,t>=36&&!done?32:0,FLAME],[96,27,done?112*(1-part(t,62,116)):0,'#ffd9a0']]); blaze(96,27,t,62); burst(96,27,t,62,'#fff0c0',34); lift(q);
     const on=t>=26&&t<40, r=on?46:52; q.fillStyle='#1c1018';q.beginPath();q.arc(92,122,r+8,0,TAU);q.fill();q.fillStyle=on?'#ffd45a':'#ffb03a';q.beginPath();q.arc(92,122,r,0,TAU);q.fill();q.drawImage(ICON.tnt,62,88,60,66); if(!touchy)cap(q,176,150,'Q',on);
     drift(q,'Boom! +39',480,92,t,64,62,'#ffb03a',90);
+  },1],
+  float:[330,(q,t)=>{                         // the three ways to steer: a ring under your thumb, wherever that is
+    const first=t<165, s=first?t:t-165, u=part(s,46,112), go=u>0&&u<1, [X,Y]=first?[118,140]:[236,104], a=part(s,22,30)-part(s,134,146);
+    lay(bed(4,...MEADOW)); man(first?lerp(70,106,u):lerp(106,70,u),32,{f:first?1:-1,pose:go?stride(t):'idle'}); lift(q); tell(q,'Follow',690,60,54,'#fff6e6','right');
+    if(a>0){q.globalAlpha=a;finger(q,X,Y,BOOT,5,go?first?1:-1:0,0);q.globalAlpha=1} touchdown(q,X,Y,part(s,18,40));
+  },1],
+  fixed:[330,(q,t)=>{                         // rings that never move: press anywhere near one
+    const first=t<165, s=first?t:t-165, u=part(s,34,100), go=u>0&&u<1, d=first?1:-1;
+    lay(bed(4,...MEADOW)); man(first?lerp(70,106,u):lerp(106,70,u),32,{f:d,pose:go?stride(t):'idle'}); lift(q); tell(q,'Fixed',690,60,54,'#fff6e6','right');
+    q.fillStyle='#8df0ff';for(const k of [-1,1]){q.fillRect(150+k*92-5,117,10,10);q.fillRect(145,122+k*92-5,10,10)} q.globalAlpha=go?1:.6;finger(q,150,122,BOOT,5,go?d:0,0);q.globalAlpha=1; touchdown(q,150+d*64,122,part(s,26,48));
+  },1],
+  one:[330,(q,t)=>{                           // one thumb: you walk, and whatever is in the way gets dug
+    const d=chain(part(t,40,290)*4,'sisc',4), on=t>20&&t<296, b=lay(bed(20,'sssssssss','....'+d.row+'s','sssssssss')); d.crack(); man(t<40?lerp(40,56,part(t,24,40)):d.x,32,{dig:on&&d.dig,swing:t,pose:on&&!d.dig?stride(t):'idle'});
+    [...'sisc'].forEach((k,n)=>{const at=Math.ceil(40+(n+.68)*62.5);chips(k,72+n*16,24,t,at,10);loot(k,72+n*16,24,d.x,23,t,at+2)}); shade(b,[[d.x+3,22,60,WARM]]); lift(q); tell(q,'One thumb',690,60,54,'#fff6e6','right'); finger(q,118,122,BOOT,5,on?1:0,0);
+    [1,3].forEach(n=>drift(q,n>1?'+20':'+4',(72+n*16)*5,112,t,Math.ceil(40+(n+.68)*62.5)+2,50,n>1?KCOL.c:KCOL.i,44));
   },1],
   clock:[330,(q,t)=>{
     const u=t<228?part(t,20,200):1-ease(part(t,228,288)), back=t>=228&&t<288, live=t>20&&t<200, d=chain(u*5,'dsidk',2);
@@ -130,6 +148,14 @@ const SHOW={
     const b=lay(bed(9,'ddddddddd','..'+d.row+'dd','ddddddddd')); d.crack(); man(d.x,32,{dig:u>0&&u<1&&d.dig,swing:at,pose:u>0&&u<1&&!d.dig?stride(at):'idle'}); shade(b,[[d.x+3,22,54,WARM]],'#8d8398'); lift(q); tell(q,(9*(1-u)+.4).toFixed(1),84,66,68);
     q.fillStyle='#1c1018';q.fillRect(618,14+on,90,74-on);q.fillRect(624,8+on,78,86-on);q.fillStyle=on?'#ffcf3f':'#fff6e6';q.fillRect(624,14+on,78,74-on);q.fillStyle=on?'#d8902a':'#c9b8c2';q.fillRect(624,80,78,8);q.fillStyle='#2b1720';q.fillRect(646,28+on,12,38);q.fillRect(668,28+on,12,38);
     if(off){q.fillStyle='rgba(26,15,25,.78)';q.fillRect(0,0,720,240);t<164?tell(q,'Paused',360,146,92):tell(q,`${3-((t-164)/14|0)}`,360,158,124,'#ffd84d')}
+  },1],
+  next:[350,(q,t)=>{                          // the gold frame: what's missing, then what to buy, then the next goal
+    const n=t<56?2:Math.min(5,2+Math.ceil((t-55)/24)), full=t>=128, mine3=t>=218, press=t>=206&&t<218?6:0, gilt=CALM||(t%22)<14?'#ffd84d':'#fff3c4'; q.setTransform(1.2,0,0,1.2,0,0);q.globalAlpha=1;q.imageSmoothingEnabled=false;q.fillStyle='#2b1b33';q.fillRect(0,0,720,240);
+    const card=(x,w,c,lo,dy=0)=>{q.fillStyle='#1c1018';q.fillRect(x-6,62+dy,w+12,140-dy);q.fillRect(x,56+dy,w,152-dy);q.fillStyle=c;q.fillRect(x,62+dy,w,140-dy);q.fillStyle=lo;q.fillRect(x,193,w,9)}, big=(c,x,y,k)=>q.drawImage(c,Math.round(x-c.w*k/2),Math.round(y-c.h*k/2),c.w*k,c.h*k);
+    const frame=(x,w,s)=>{q.fillStyle=gilt;q.fillRect(x-17,45,w+34,7);q.fillRect(x-17,212,w+34,7);q.fillRect(x-17,45,7,174);q.fillRect(x+w+10,45,7,174); if(!s)return;q.font='38px '+FACE;q.textAlign='left';s=lingo(s);const W2=q.measureText(s).width+22;q.fillStyle=gilt;q.fillRect(x-17,20,W2,42);q.fillStyle='#2b1720';q.fillText(s,x-6,52)};
+    card(40,186,'#3a2738','#2b1b2a'); big(ICON.i,86,130,7); tell(q,`${n}/5`,130,150,60,full?'#ffd84d':'#fff6e6','left'); card(290,166,mine3?'#a8f5c0':full?'#ffcf3f':'#8f7f8c',mine3?'#55b87c':full?'#d8902a':'#6a5c68',press); big(ICON.pick3,373,128+press,mine3?5.4+Math.max(0,1-(t-218)/10)*2:5.4); card(520,160,'#8f7f8c','#6a5c68'); big(ICON.portal,600,130,6.4);
+    for(let k=0;k<3;k++){const d=t-(40+k*24);if(d>0&&d<18){const u=ease(d/18),c=ICON.i;q.drawImage(c,Math.round(lerp(86,86,u)-c.w*3),Math.round(lerp(-30,118,u)-c.h*3),c.w*6,c.h*6)}}
+    if(!full)frame(40,186); mine3?frame(520,160,'Next up'):frame(290,166,full?'Buy it!':'Next up'); drift(q,'Iron pickaxe!',373,110,t,220,50,'#a8f5c0',70);
   },1],
   order:[340,(q,t)=>{                         // the padlocks fall one by one
     lay(bed(4,...MEADOW)); lift(q); q.fillStyle='rgba(26,15,25,.3)'; q.fillRect(0,0,720,240);
@@ -236,10 +262,11 @@ const SHOW={
 /* ---------- the pages ---------- */
 const MANUAL=[
   {id:'basics',name:'How to play',c:'#fff6e6',show:[['run','Left thumb: drag to run, push up to jump.','A and D run, W jumps.'],['dig','Right thumb: point at a block to dig it.','Dig with the mouse or the arrow keys.'],['boom','Tap to throw dynamite. Three coal make a stick.','Q throws dynamite. Three coal make a stick.']]},
+  {id:'steer',name:'Ways to steer',c:'#8df0ff',get show(){return HANDS.map(([k,,line])=>[k,line])},get note(){return touchy?'Choose yours in the settings.':'These are for phones. With keys, there\u2019s nothing to choose.'}},
   {id:'escape',name:'Escape',c:'#ffd84d',show:[['clock','Dig for 10 seconds. Then time snaps back and the mine refills.'],['race','Past you digs the same way. Win and keep it all, lose and keep half.'],['gate','Build all ten portal pieces in as few loops as you can.']]},
   {id:'endless',name:'Endless',c:'#a8f5c0',show:[['maps','Every 10 seconds, the portal drops you in a brand-new mine.'],['target','It\u2019s hungry. Feed it enough ore, and next time it wants more.'],['hearts','Feed it too little or die, and it eats a heart. You have three.']]},
   {id:'chase',name:'Chase',c:'#ffab9c',show:[['shadows','Every run you finish comes after you and does just what you did.'],['head','Your head start shrinks every loop. One touch ends the game.'],['moves','Ore you dig turns up somewhere else, so keep finding new paths.']]},
-  {id:'more',name:'Good to know',c:'#ffe9a0',show:[['pause','Pause whenever you like. It saves your game, even in the middle of a loop.'],['order','Escape opens Endless, and Endless opens Chase. You can also skip ahead.']]},
+  {id:'more',name:'Good to know',c:'#ffe9a0',show:[['next','After every loop, a gold frame shows what to get next.'],['pause','Pause whenever you like. It saves your game, even in the middle of a loop.'],['order','Escape opens Endless, and Endless opens Chase. You can also skip ahead.']]},
   {id:'tools',name:'Tools',c:'#8df0ff',show:[['picks','Better pickaxes reach better ore: coal, then iron, then crystal.'],['robot','The robot chops trees for you. Its drill arm digs up coal and iron.'],['gear','The magnet pulls in ore. The warp jumps you to past you.']],note:'Endless and Chase have no shop. There, tools upgrade as you dig.'},
   {id:'mine',name:'In the mine',c:'#f0b878',show:[['chest','Chests take a second to open. The loot is yours, win or lose.'],['bats','Digging wakes the bats. Catch one for 10 points.'],['knobs','The settings change what is in the mine, for each mode.']]},
   {id:'lava',name:'Lava',c:'#ff8a6a',show:[['pocket','Lava glows in the rock. Dig into it and it pours out, so run!'],['toes','Your boots can take a thin layer. But it scares you, and you drop some ore.'],['deep','Deep lava kills you. So does lava pouring down on you.']]},
@@ -251,7 +278,7 @@ const MANUAL=[
 let reading=null;                              // the page that's open
 function turnTo(n){
   const p=MANUAL[(n+MANUAL.length)%MANUAL.length]; reading.n=MANUAL.indexOf(p); reading.t=0; const all=p.list?p.list():p.show;
-  $('mReel').hidden=!FILMS[p.id]; $('mTitle').textContent=p.name; $('mTitle').style.color=p.c; $('leaf').className=p.list?'list':''; $('leaf').scrollTop=0;
+  $('mReel').hidden=!FILMS[p.id]&&p.id!=='basics'; $('mReel').textContent=p.id==='basics'?'Play the tutorial':'Watch intro'; $('mTitle').textContent=p.name; $('mTitle').style.color=p.c; $('leaf').className=p.list?'list':''; $('leaf').scrollTop=0;
   $('leaf').innerHTML=(p.list?`<p>${p.note}</p>`:'')+all.map(([k,a,b])=>p.list?`<figure><canvas width="288" height="288" aria-hidden="true"></canvas><figcaption><b>${a}</b>${b}${ZH?'。':'.'}</figcaption></figure>`:`<figure><canvas width="864" height="288" aria-hidden="true"></canvas><figcaption>${b&&!touchy?b:a}</figcaption></figure>`).join('')+(p.note&&!p.list?`<p>${p.note}</p>`:'');
   reading.pics=[...$('leaf').querySelectorAll('canvas')].map((c,i)=>[c.getContext('2d'),SHOW[all[i][0]]]);
   $('dots').innerHTML=MANUAL.map((_,i)=>`<i${i===reading.n?` style="background:${p.c}"`:''}></i>`).join(''); $('dots').setAttribute('aria-label',`Page ${reading.n+1} of ${MANUAL.length}`); drawLeaf();
