@@ -81,7 +81,7 @@ function overlay(){                           // everything that floats above th
       ctx.save(); ctx.translate(bx,by); ctx.scale(k,k); box(-w/2,-34,w,58,INK); box(-w/2+6,-40,w-12,70,INK); box(-w/2+6,-34,w-12,58,view.mood>0?'#ffe1db':'#e9fcff'); if(!(y<262||y>view.H-30)){box(clamp(x+ox-bx,-w/2+20,w/2-20)-10,28,20,10,INK);box(clamp(x+ox-bx,-w/2+20,w/2-20)-5,22,10,12,view.mood>0?'#ffe1db':'#e9fcff')} text(s,0,10,42,view.mood>0?'#a3203a':'#14566e','center','',0); ctx.restore();
     }
   }
-  for(const p of pops){const[x,y]=at(p.x,p.y); if(y<225||y>view.H)continue; const k=p.L-p.l<6?1.35-(p.L-p.l)*.06:1; ctx.globalAlpha=Math.min(1,p.l/12); ctx.font=fontOf(p.size); const w=ctx.measureText(p.s).width/2+12; text(p.s,clamp(x,w,720-w),Math.max(y,318),Math.round(p.size*k),p.c); ctx.globalAlpha=1}
+  for(const p of pops){const[x,y]=at(p.x,p.y); if(y<225||y>view.H)continue; const k=p.L-p.l<6?1.35-(p.L-p.l)*.06:1; ctx.globalAlpha=Math.min(1,p.l/12); ctx.font=fontOf(Math.round(p.size*k)); const w=ctx.measureText(p.s).width/2+12; text(p.s,clamp(x,w,720-w),Math.max(y,318),Math.round(p.size*k),p.c); ctx.globalAlpha=1}
   if(view.edge>0&&G.st==='run')edge(EDGE[view.edgeC],.5*Math.sin(Math.PI*Math.min(1,view.edge/36)));
   if(G.st==='run'&&G.t>RUN-180){ctx.globalAlpha=CALM?.2:.14+.24*((RUN-G.t)%60)/60;ctx.drawImage(vigC,0,200,720,view.H-200);ctx.globalAlpha=1}
   if(view.flash>.02&&!CALM){ctx.globalAlpha=Math.min(.8,view.flash);box(0,200,720,view.H,'#fff');ctx.globalAlpha=1}
