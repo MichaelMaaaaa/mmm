@@ -392,7 +392,6 @@ const CHINESE={
 "[card] Lucky you!":"帮我的",
 "[card] Watch out!":"坑我的",
 "Settings":"设置",
-"Sound and music":"声音和音乐",
 "Music":"音乐",
 "Sounds":"音效",
 "Pixels":"像素",

@@ -61,7 +61,7 @@ document.addEventListener('visibilitychange',()=>{                            //
 function showMix(){for(const f of document.querySelectorAll('.fader input')){f.value=CFG[f.dataset.v];f.style.setProperty('--p',f.value+'%')}}
 function setUpBreak(){                          // once the page and its little pictures are there
   const o={o:'#2b1720'}; $('pause').innerHTML=pic(sprite(['oo..oo','oo..oo','oo..oo','oo..oo','oo..oo','oo..oo','oo..oo'],o),3.4);
-  for(const m of document.querySelectorAll('.mixer'))m.innerHTML=[['music','Music'],['sfx','Sounds']].map(([k,n])=>`<label class="fader"><span>${n}</span><input type="range" min="0" max="100" step="5" data-v="${k}"></label>`).join('');
+  for(const m of document.querySelectorAll('.mixer'))m.innerHTML='<button class="snd" type="button" aria-label="Sound on"></button>'+[['music','Music'],['sfx','Sounds']].map(([k,n])=>`<label class="fader"><span>${n}</span><input type="range" min="0" max="100" step="5" data-v="${k}"></label>`).join('');
   document.addEventListener('input',e=>{const f=e.target;if(!f.closest||!f.closest('.fader'))return;if(!CFG.snd){CFG.snd=true;sounds()}wake();CFG[f.dataset.v]=+f.value;setMix();showMix()});
   document.addEventListener('change',e=>{const f=e.target;if(f.closest&&f.closest('.fader')&&f.dataset.v==='sfx')hear('take',[60],'i',4,false,'you')});           // so you can hear how loud that is
   $('pause').onclick=takeBreak; $('pGo').onclick=goOn; $('pHow').onclick=()=>openManual(MANUAL.some(p=>p.id===S.mode)?S.mode:'basics'); $('pQuit').onclick=quitBreak;

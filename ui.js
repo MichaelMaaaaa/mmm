@@ -266,8 +266,10 @@ setUpChapters();
 $('retry').onclick=()=>begin(S.mode); $('menu').onclick=goHome;
 $('again').onclick=()=>{$('end').hidden=true;restart();touchAll();showTitle()};
 $('shop').onclick=e=>{const b=e.target.closest('button');if(b&&buy(b.dataset.id)&&G.st==='panel')showPanel()};
-const sounds=()=>document.querySelectorAll('.snd').forEach(b=>b.textContent=CFG.snd?'Sound on':'Sound off');
-document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{CFG.snd=!CFG.snd;wake();sounds()});
+/* the sound switch is a speaker, without a word: waves when it's on, a cross when it's off */
+const SPEAKER=[['.....oo...','......oo..','.......oo.','..oo...oo.','...oo...oo','....oo..oo','....oo..oo','....oo..oo','...oo...oo','..oo...oo.','.......oo.','......oo..','.....oo...'],['..........','..........','..........','..xx...xx.','..xxx.xxx.','...xxxxx..','....xxx...','...xxxxx..','..xxx.xxx.','..xx...xx.','..........','..........','..........']].map((side,off)=>pic(sprite(['.......o','......oo','.....ooo','....oooo','oooooooo','oooooooo','oooooooo','oooooooo','oooooooo','....oooo','.....ooo','......oo','.......o'].map((r,y)=>r+side[y]),{o:off?'#cdbac6':'#2b1720',x:'#ff7d6e'}),2)).join('');
+const sounds=()=>document.querySelectorAll('.snd').forEach(b=>{b.dataset.on=CFG.snd?'yes':'no';b.setAttribute('aria-label',CFG.snd?'Sound on':'Sound off')});
+document.querySelectorAll('.snd').forEach(b=>{b.innerHTML=SPEAKER;b.onclick=()=>{CFG.snd=!CFG.snd;wake();sounds()}});
 
 /* ---------- input ---------- */
 const keys=new Set(), sticks={move:null,dig:null}, mouse={down:false,x:0,y:0}; let bot=null;

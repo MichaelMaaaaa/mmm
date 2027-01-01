@@ -20,8 +20,10 @@ button{min-height:52px;padding:10px 18px 14px;border:0;font:inherit;font-size:30
 button{touch-action:manipulation}
 button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 4px 0 #d8902a,0 -4px 0 #1c1018,0 1px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
 button:focus-visible{outline:4px solid #fff;outline-offset:4px}
-.snd{align-self:center;min-height:44px;background:none;box-shadow:none;color:#fff6e6;font-size:24px;padding:6px 14px;text-shadow:0 3px 0 #1c1018}
-.snd:active:not(:disabled){box-shadow:none}
+.snd{--ink:#1c1018;flex:none;display:grid;place-items:center;width:58px;min-height:44px;padding:0 0 5px;background:#fff6e6;box-shadow:inset 0 -5px 0 #c9b8c2,inset 0 3px 0 #fff,0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink)}
+.snd img{display:none}
+.snd[data-on=yes] img:first-child,.snd[data-on=no] img:last-child{display:block}
+.snd[data-on=no]{background:#4a3548;box-shadow:inset 0 -5px 0 #382637,inset 0 3px 0 #624a5f,0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink)}
 
 #title{pointer-events:none}
 #title button{pointer-events:auto}
@@ -121,7 +123,10 @@ button[hidden]{display:none}
 #paused .modes button[hidden]{display:none}
 #paused #pAgain,#paused #pHow:has(+[hidden]){grid-column:1/-1}
 #pQuit{background:#8df0ff;box-shadow:inset 0 -5px 0 #45b3cc,inset 0 3px 0 #dcfbff,0 -4px 0 #1c1018,0 4px 0 #1c1018,-4px 0 0 #1c1018,4px 0 0 #1c1018}
-.mixer{display:grid;gap:4px;width:min(100%,310px);margin:4px 0}
+.mixer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 18px;width:min(100%,350px);margin:4px 0}
+.mixer .snd{--ink:#0e070d;grid-row:1/3;min-height:58px}
+.mixer .fader{grid-column:2}
+.snd[data-on=no]~.fader{opacity:.45}
 #sBody .mixer{width:100%;margin:6px 0 0}
 .fader{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:14px;font-size:27px;text-align:left}
 .fader input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:46px;margin:0;background:none;cursor:pointer}
@@ -255,7 +260,8 @@ h1{font-size:38px}
 #play{font-size:37px;gap:1px;padding:6px 22px 11px}
 #play.long{font-size:31px;padding:7px 22px 11px}
 #rank{margin:6px 0}
-#panel .snd{min-height:34px;padding:0 14px}
+#panel .snd{min-height:34px;width:46px;padding:0 0 4px}
+#panel .snd img{width:27px!important;height:19.5px!important}
 #loops{font-size:110px}
 #panel .help{min-height:34px;width:42px;font-size:28px}
 #panel .home{min-height:34px;padding:1px 14px 6px;font-size:23px}
